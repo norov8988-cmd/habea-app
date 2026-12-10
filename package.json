@@ -1,0 +1,8 @@
+{
+  "name": "habea-app",
+  "private": true,
+  "description": "НХОГ ХАБЭА өдөр тутмын шалгах хуудас",
+  "dependencies": {
+    "firebase-admin": "^12.1.0"
+  }
+}
