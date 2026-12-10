@@ -324,6 +324,7 @@ h3{font-size:17px;margin:26px 0 10px}
     <h2 style="font-size:22px;margin-bottom:6px">Хэлтсүүд</h2>
     <p style="color:var(--mut);margin:0 0 14px;font-size:15px">Энд нэмсэн хэлтэс бүх ахлагчийн жагсаалтад гарна. Шалгах 8 зүйл цаасан хуудастай адил.</p>
     <ul id="dList" class="items"></ul>
+    <button class="btn ghost" id="dSeed" hidden style="margin-top:12px">НХОГ-ын 13 өрөө/хэлтсийг нэг товчоор оруулах</button>
     <div class="row" style="margin-top:14px"><label class="fld"><span>Шинэ хэлтэс</span><input type="text" id="dNew" placeholder="Жишээ: Санхүүгийн хэлтэс"></label><button class="btn" id="dAdd">Нэмэх</button></div>
   </section>
 </main>
@@ -478,7 +479,9 @@ function renderReport(){
 
 let users=[];
 const RL={pending:"Хүлээгдэж буй",head:"Ажилтан",admin:"Админ",blocked:"Хаасан"};
+const SEED=[["r501","501 · Бүтээмжийн менежер"],["r502","502 · Төлөвлөлт судалгааны хэлтэс"],["r503","503 · Зураг төслийн хяналтын хэлтэс"],["r504","504 · Хууль, дотоод хяналтын хэлтэс"],["r505","505 · Санхүү, аж ахуйн хэлтэс"],["r505a","505-А · Мэдээллийн технологийн хэлтэс (Удирдлага)"],["r507","507 · Газрын дарга"],["r510","510 · Барилга захиалагчийн хяналтын хэлтэс"],["r511","511 · Ерөнхий инженер"],["r512","512 · Сургалтын өрөө"],["r516","516 · Барилга захиалагчийн хяналтын хэлтсийн дарга"],["zakhirgaa","523 · Захиргааны хэлтэс"],["r524","524 · Мэдээллийн технологийн хэлтэс"]].map(([id,name])=>({id,name}));
 function renderSet(){
+  $("dSeed").hidden=depts.length>0;
   const us=[...users].sort((a,b)=>(a.role==="pending"?0:1)-(b.role==="pending"?0:1)||(b.at||0)-(a.at||0));
   $("uList").innerHTML=us.map(x=>`<div class="is ${x.role==="pending"?"":"done"}" style="opacity:1;border-left-color:${x.role==="pending"?"var(--yel)":x.role==="blocked"?"var(--bad)":"var(--ok)"}">
     <div class="h"><span>${esc(x.name||"")} <span class="m" style="font-weight:400">${esc(x.email||"")}</span></span><span class="pill ${x.role==="pending"?"doing":x.role==="blocked"?"open":"done"}">${RL[x.role]||esc(x.role)}</span></div>
@@ -561,6 +564,7 @@ $("cpTsv").onclick=()=>{const h=["Огноо","Ээлж","Хэлтэс",...ITEMS
   copy([h,...weekRows().map(r=>[r.day,SH[r.s],r.d.name,...r.c.items.map(v=>v?"Хэвийн":"Асуудалтай"),(r.c.note||"").replace(/\s+/g," "),who(r.c.by),hm(r.c.at)])].map(r=>r.join("\t")).join("\n"))};
 $("uList").onclick=async e=>{const b=e.target.closest("button[data-ur]");if(!b)return;b.disabled=true;
   try{await db.doc("users/"+b.dataset.uid).update({role:b.dataset.ur});toast("Хадгаллаа")}catch(x){toast("Хадгалж чадсангүй")}};
+$("dSeed").onclick=()=>saveDepts(SEED);
 $("dAdd").onclick=()=>{const v=$("dNew").value.trim();if(!v)return;$("dNew").value="";saveDepts([...depts,{id:"d"+Date.now().toString(36),name:v.slice(0,80)}])};
 $("dList").onchange=e=>{const i=e.target.dataset.r;if(!i)return;const v=e.target.value.trim();if(v)saveDepts(depts.map(d=>d.id===i?{...d,name:v.slice(0,80)}:d))};
 $("dList").onclick=e=>{const i=e.target.dataset.x;if(!i)return;const b=e.target;if(b.dataset.sure){saveDepts(depts.filter(d=>d.id!==i))}else{b.dataset.sure=1;b.textContent="Итгэлтэй юу?"}};
