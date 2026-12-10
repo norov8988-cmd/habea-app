@@ -19,7 +19,7 @@ habea-app/
 ├── netlify/functions/
 │   ├── notify.js          ← асуудал гарахад Telegram руу мэдэгдэнэ
 │   ├── remind.js          ← 10:00, 18:00 цагт бөглөөгүй хэлтсийг сануулна
-│   └── _shared.js
+(туслах код: netlify/lib/shared.js)
 ├── firestore.rules        ← ★ мэдээллийн сангийн хамгаалалт
 ├── netlify.toml           ← Netlify тохиргоо
 └── package.json

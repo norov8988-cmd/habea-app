@@ -1,6 +1,6 @@
 // Апп-аас дуудагдана: шинэ асуудал гарах, хүлээж авах, шийдэх үед Telegram руу мэдэгдэнэ.
 // Хэрэглэгчийг Firebase-ийн токеноор шалгаж, мэдээллийг Firestore-оос өөрөө уншдаг тул хуурамч мессеж явуулах боломжгүй.
-const { app, tg, esc, ITEMS, UNITS, SITE } = require("./_shared");
+const { app, tg, esc, ITEMS, UNITS, SITE } = require("../lib/shared");
 
 exports.handler = async (event) => {
   if (event.httpMethod !== "POST") return { statusCode: 405, body: "POST only" };

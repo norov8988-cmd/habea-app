@@ -1,5 +1,5 @@
 // Хуваарьт функц: Даваа–Баасан 10:00, 18:00 (Улаанбаатар) цагт бөглөөгүй хэлтэс, шийдээгүй асуудлыг Telegram руу илгээнэ.
-const { app, tg, esc } = require("./_shared");
+const { app, tg, esc } = require("../lib/shared");
 
 exports.handler = async () => {
   try {
