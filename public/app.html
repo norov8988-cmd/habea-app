@@ -143,6 +143,10 @@ select,input[type=date],input[type=text],textarea{width:100%;min-height:44px;pad
       </form>
       <div class="sw"><button id="aMode" type="button">Бүртгэл үүсгэх</button><button id="aForgot" type="button">Нууц үг мартсан</button></div>
     </div>
+    <div id="aPending" hidden>
+      <p>Таны бүртгэл (<b id="pEmail"></b>) үүслээ. <b>Админ зөвшөөрсний дараа</b> апп ашиглах боломжтой болно. Зөвшөөрсөн гэж мэдэгдэл авмагц доорх товчийг дарна уу.</p>
+      <div class="acts"><button class="btn" id="pCheck">Дахин шалгах</button><button class="btn ghost" id="pOut">Гарах</button></div>
+    </div>
     <div id="aVerify" hidden>
       <p>Таны <b id="vEmail"></b> хаяг руу баталгаажуулах холбоос илгээлээ. Имэйлээ нээж холбоос дээр дараад доорх товчийг дарна уу.</p>
       <div class="acts"><button class="btn" id="vDone">Баталгаажуулсан</button><button class="btn ghost" id="vResend">Дахин илгээх</button><button class="btn ghost" id="vOut">Гарах</button></div>
@@ -314,6 +318,9 @@ h3{font-size:17px;margin:26px 0 10px}
   </section>
 
   <section id="v-set" hidden class="card">
+    <h2 style="font-size:22px;margin-bottom:6px">Хэрэглэгчид</h2>
+    <p style="color:var(--mut);margin:0 0 12px;font-size:15px">Шинээр бүртгүүлсэн хүнийг зөвшөөрсний дараа л апп ашиглана.</p>
+    <div id="uList" class="iss" style="margin-bottom:28px"></div>
     <h2 style="font-size:22px;margin-bottom:6px">Хэлтсүүд</h2>
     <p style="color:var(--mut);margin:0 0 14px;font-size:15px">Энд нэмсэн хэлтэс бүх ахлагчийн жагсаалтад гарна. Шалгах 8 зүйл цаасан хуудастай адил.</p>
     <ul id="dList" class="items"></ul>
@@ -469,7 +476,14 @@ function renderReport(){
   $("rTab").innerHTML=`<thead><tr><th>Огноо</th><th>Ээлж</th><th>Хэлтэс</th><th>Асуудалтай зүйл</th><th>Тайлбар</th><th>Шалгасан</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${esc(md(r.day))}</td><td>${SH[r.s]}</td><td>${esc(r.d.name)}</td><td style="text-align:left">${r.c.items.map((v,i)=>v?"":esc(ITEMS[i])).filter(Boolean).join("; ")}</td><td style="text-align:left">${esc(r.c.note)}</td><td>${esc(who(r.c.by))}</td></tr>`).join("")||`<tr><td colspan="6">Энэ долоо хоногт асуудал бүртгэгдээгүй байна.</td></tr>`}</tbody>`;
 }
 
+let users=[];
+const RL={pending:"Хүлээгдэж буй",head:"Ажилтан",admin:"Админ",blocked:"Хаасан"};
 function renderSet(){
+  const us=[...users].sort((a,b)=>(a.role==="pending"?0:1)-(b.role==="pending"?0:1)||(b.at||0)-(a.at||0));
+  $("uList").innerHTML=us.map(x=>`<div class="is ${x.role==="pending"?"":"done"}" style="opacity:1;border-left-color:${x.role==="pending"?"var(--yel)":x.role==="blocked"?"var(--bad)":"var(--ok)"}">
+    <div class="h"><span>${esc(x.name||"")} <span class="m" style="font-weight:400">${esc(x.email||"")}</span></span><span class="pill ${x.role==="pending"?"doing":x.role==="blocked"?"open":"done"}">${RL[x.role]||esc(x.role)}</span></div>
+    ${x.uid===me?"":`<div class="a">${x.role!=="head"?`<button class="go" data-ur="head" data-uid="${esc(x.uid)}">Зөвшөөрөх</button>`:""}${x.role!=="admin"&&x.role!=="pending"?`<button data-ur="admin" data-uid="${esc(x.uid)}">Админ болгох</button>`:""}${x.role!=="blocked"?`<button data-ur="blocked" data-uid="${esc(x.uid)}">Хаах</button>`:""}</div>`}
+  </div>`).join("")||'<div class="m">Хэрэглэгч алга</div>';
   $("dList").innerHTML=depts.map((d,i)=>`<li class="it" style="grid-template-columns:34px minmax(0,1fr) auto"><span class="num" style="grid-column:1">${i+1}</span><input type="text" data-r="${esc(d.id)}" value="${esc(d.name)}" aria-label="Хэлтсийн нэр"><span class="ch"><button data-x="${esc(d.id)}">Устгах</button></span></li>`).join("");
 }
 
@@ -545,6 +559,8 @@ $("cpTxt").onclick=()=>{const wd=weekDates(S.weekOf);const all=weekRows();const 
   copy(`ХАБ шалгалтын тайлан (${md(wd[0])}–${md(wd[4])})\nБөглөсөн ээлж: ${all.length}/${depts.length*10}\nАсуудалтай: ${rs.length}\n`+rs.map(r=>`• ${md(r.day)} ${SH[r.s]}, ${r.d.name}: ${r.c.items.map((v,i)=>v?"":ITEMS[i]).filter(Boolean).join("; ")}${r.c.note?" — "+r.c.note:""}`).join("\n"))};
 $("cpTsv").onclick=()=>{const h=["Огноо","Ээлж","Хэлтэс",...ITEMS.map((_,i)=>"Алхам "+(i+1)),"Тайлбар","Шалгасан","Цаг"];
   copy([h,...weekRows().map(r=>[r.day,SH[r.s],r.d.name,...r.c.items.map(v=>v?"Хэвийн":"Асуудалтай"),(r.c.note||"").replace(/\s+/g," "),who(r.c.by),hm(r.c.at)])].map(r=>r.join("\t")).join("\n"))};
+$("uList").onclick=async e=>{const b=e.target.closest("button[data-ur]");if(!b)return;b.disabled=true;
+  try{await db.doc("users/"+b.dataset.uid).update({role:b.dataset.ur});toast("Хадгаллаа")}catch(x){toast("Хадгалж чадсангүй")}};
 $("dAdd").onclick=()=>{const v=$("dNew").value.trim();if(!v)return;$("dNew").value="";saveDepts([...depts,{id:"d"+Date.now().toString(36),name:v.slice(0,80)}])};
 $("dList").onchange=e=>{const i=e.target.dataset.r;if(!i)return;const v=e.target.value.trim();if(v)saveDepts(depts.map(d=>d.id===i?{...d,name:v.slice(0,80)}:d))};
 $("dList").onclick=e=>{const i=e.target.dataset.x;if(!i)return;const b=e.target;if(b.dataset.sure){saveDepts(depts.filter(d=>d.id!==i))}else{b.dataset.sure=1;b.textContent="Итгэлтэй юу?"}};
@@ -554,10 +570,11 @@ const CFG=window.HABEA_CONFIG||{};
 firebase.initializeApp(CFG.firebase);
 const auth=firebase.auth();
 const okDomain=e=>!CFG.domains||!CFG.domains.length||CFG.domains.some(d=>String(e||"").toLowerCase().endsWith("@"+d.toLowerCase()));
+if(!CFG.google){$("gLogin").hidden=true;document.querySelector(".or").textContent="Имэйл, нууц үгээр"}
 const AE={"auth/invalid-credential":"Имэйл эсвэл нууц үг буруу байна","auth/wrong-password":"Нууц үг буруу байна","auth/user-not-found":"Ийм бүртгэл алга","auth/email-already-in-use":"Энэ имэйлээр бүртгэл үүссэн байна, нэвтэрнэ үү","auth/weak-password":"Нууц үг хамгийн багадаа 6 тэмдэгт","auth/invalid-email":"Имэйл хаяг буруу","auth/too-many-requests":"Олон удаа оролдлоо, түр хүлээнэ үү","auth/popup-closed-by-user":"Цонх хаагдлаа"};
 const aerr=e=>{$("aErr").textContent=AE[e&&e.code]||(e&&e.message)||String(e)};
 let reg=false;
-const showAuth=(verify,u)=>{$("auth").hidden=false;$("appMain").hidden=true;$("tabs").hidden=true;$("meBox").hidden=true;$("aMain").hidden=!!verify;$("aVerify").hidden=!verify;if(u)$("vEmail").textContent=u.email;$("aTitle").textContent=verify?"Имэйлээ баталгаажуулна уу":reg?"Бүртгэл үүсгэх":"Нэвтрэх"};
+const showAuth=(verify,u)=>{$("auth").hidden=false;$("appMain").hidden=true;$("tabs").hidden=true;$("meBox").hidden=true;$("aMain").hidden=!!verify;$("aVerify").hidden=!verify;$("aPending").hidden=true;if(u)$("vEmail").textContent=u.email;$("aTitle").textContent=verify?"Имэйлээ баталгаажуулна уу":reg?"Бүртгэл үүсгэх":"Нэвтрэх"};
 $("aMode").onclick=()=>{reg=!reg;$("aName").hidden=!reg;$("aName").required=reg;$("aBtn").textContent=reg?"Бүртгүүлэх":"Нэвтрэх";$("aMode").textContent=reg?"Бүртгэлтэй юу? Нэвтрэх":"Бүртгэл үүсгэх";$("aTitle").textContent=reg?"Бүртгэл үүсгэх":"Нэвтрэх";$("aErr").textContent=""};
 $("aForm").onsubmit=async e=>{e.preventDefault();const em=$("aEmail").value.trim(),pw=$("aPass").value;
   if(!okDomain(em)){$("aErr").textContent="Зөвхөн байгууллагын имэйл (@"+CFG.domains.join(", @")+") ашиглана";return}
@@ -567,24 +584,33 @@ $("aForm").onsubmit=async e=>{e.preventDefault();const em=$("aEmail").value.trim
 $("gLogin").onclick=async()=>{$("aErr").textContent="";const pr=new firebase.auth.GoogleAuthProvider();if(CFG.domains&&CFG.domains.length===1)pr.setCustomParameters({hd:CFG.domains[0]});try{await auth.signInWithPopup(pr)}catch(x){aerr(x)}};
 $("aForgot").onclick=async()=>{const em=$("aEmail").value.trim();if(!em){$("aErr").textContent="Эхлээд имэйлээ бичнэ үү";return}try{await auth.sendPasswordResetEmail(em);$("aErr").textContent="Нууц үг сэргээх холбоос имэйлээр илгээлээ"}catch(x){aerr(x)}};
 $("vResend").onclick=async()=>{try{await auth.currentUser.sendEmailVerification();toast("Дахин илгээлээ")}catch(x){toast("Түр хүлээгээд дахин оролдоно уу")}};
-$("vDone").onclick=async()=>{await auth.currentUser.reload();if(auth.currentUser.emailVerified){await auth.currentUser.getIdToken(true);start(auth.currentUser)}else toast("Баталгаажаагүй байна. Имэйлээ шалгана уу.")};
+$("vDone").onclick=async()=>{await auth.currentUser.reload();if(auth.currentUser.emailVerified){await auth.currentUser.getIdToken(true);gate(auth.currentUser)}else toast("Баталгаажаагүй байна. Имэйлээ шалгана уу.")};
 $("vOut").onclick=$("logout").onclick=()=>auth.signOut().then(()=>location.reload());
 let started=false;
+async function gate(u){
+  const fdb=firebase.firestore();let v=null;
+  try{const pr=await fdb.doc("users/"+u.uid).get();v=pr.exists?pr.data():null;
+    if(!v){v={name:u.displayName||u.email.split("@")[0],email:u.email,role:"pending",at:Date.now()};await fdb.doc("users/"+u.uid).set(v)}}
+  catch(e){showAuth(false);$("aErr").textContent="Холбогдож чадсангүй: "+(e.message||e);return}
+  if(v.role==="head"||v.role==="admin"){start(u,v);return}
+  $("auth").hidden=false;$("appMain").hidden=true;$("aMain").hidden=true;$("aVerify").hidden=true;$("aPending").hidden=false;
+  $("aTitle").textContent=v.role==="blocked"?"Хандах эрхгүй":"Зөвшөөрөл хүлээж байна";$("pEmail").textContent=u.email;
+}
+$("pCheck").onclick=()=>gate(auth.currentUser);$("pOut").onclick=()=>auth.signOut().then(()=>location.reload());
 auth.onAuthStateChanged(u=>{
   if(!u){showAuth(false);return}
   if(!okDomain(u.email)){auth.signOut();showAuth(false);$("aErr").textContent="Зөвхөн байгууллагын имэйлээр нэвтэрнэ";return}
   if(!u.emailVerified){showAuth(true,u);return}
-  start(u);
+  gate(u);
 });
-async function start(u){
+async function start(u,prof){
   if(started)return;started=true;
   $("auth").hidden=true;$("appMain").hidden=false;$("tabs").hidden=false;$("meBox").hidden=false;
   db=firebase.firestore();me=u.uid;myName=u.displayName||u.email.split("@")[0];names[me]=myName;$("meName").textContent=myName+" · "+u.email;
   render();
-  try{const pr=await db.doc("users/"+u.uid).get();const v=pr.exists?pr.data():null;
-    if(!v)await db.doc("users/"+u.uid).set({name:myName,email:u.email,role:"head",at:Date.now()});
-    canEdit=!!(v&&v.role==="admin")}catch(e){}
+  canEdit=prof.role==="admin";if(prof.name)myName=prof.name;names[me]=myName;$("meName").textContent=myName+" · "+u.email;
   $("setTab").hidden=!canEdit;
+  if(canEdit)db.collection("users").onSnapshot(sn=>{users=sn.docs.map(d=>({...d.data(),uid:d.id}));if(S.view==="set")renderSet();const p=users.filter(x=>x.role==="pending").length;$("setTab").innerHTML="Тохиргоо"+(p?` <span class="bdg">${p}</span>`:"")},e=>{});
   db.doc("config/main").onSnapshot(s=>{
     const v=s.exists?s.data():null;depts=(v&&Array.isArray(v.depts))?v.depts.filter(d=>d&&d.id):[];
     if(!depts.length)note(canEdit?"Эхлээд “Тохиргоо” хэсэгт хэлтсүүдээ нэмнэ үү.":"Хэлтсийн жагсаалт хоосон байна. Админд хандана уу.");else if(Object.keys(checks).length||weekKey)note("");

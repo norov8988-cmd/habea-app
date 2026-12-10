@@ -1,40 +1,44 @@
-// Firebase Console → Firestore Database → Rules хэсэгт бүтнээр нь хуулж "Publish" дарна.
-// "nhog\\.mn" хэсгийг байгууллагынхаа имэйлийн домэйнээр солино (цэгийн өмнө \\ үлдээнэ).
+// Firebase Console → Firestore Database → Rules хэсэгт байршуулна.
+// Хэн ч имэйлээрээ бүртгүүлнэ ("pending" эрхтэй), админ зөвшөөрсний дараа апп ашиглана.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Нэвтэрсэн, имэйлээ баталгаажуулсан, байгууллагын имэйлтэй хүн
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function role() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+    // Зөвшөөрөгдсөн ажилтан (ахлагч, засварын хариуцагч, админ)
     function member() {
-      return request.auth != null
-        && request.auth.token.email_verified == true
-        && request.auth.token.email.matches('.*@nhog\\.mn$');
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && role() in ['head', 'admin'];
     }
     function admin() {
-      return member() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && role() == 'admin';
     }
 
-    // Хэрэглэгчийн профайл: өөрийнхөө профайлыг "head" эрхтэй үүсгэнэ, эрхийг зөвхөн админ өөрчилнө
+    // Хэрэглэгч: өөрийгөө "pending" эрхтэй бүртгэнэ; эрхийг зөвхөн админ өөрчилнө
     match /users/{uid} {
-      allow read: if member();
-      allow create: if member() && request.auth.uid == uid && request.resource.data.role == 'head';
+      allow get: if signedIn() && (request.auth.uid == uid || member());
+      allow list: if admin();
+      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.role == 'pending';
       allow update, delete: if admin();
     }
 
-    // Хэлтсийн жагсаалт: бүгд уншина, зөвхөн админ өөрчилнө
     match /config/{doc} {
       allow read: if member();
       allow write: if admin();
     }
 
-    // Өдөр тутмын шалгалт: бөглөсөн хүн өөрийн нэрээр хадгална
     match /checks/{id} {
       allow read: if member();
       allow create, update: if member() && request.resource.data.by == request.auth.uid;
       allow delete: if admin();
     }
 
-    // Асуудал, засвар: гишүүд үүсгэж, төлөвийг өөрчилнө
     match /issues/{id} {
       allow read: if member();
       allow create: if member() && request.resource.data.by == request.auth.uid;

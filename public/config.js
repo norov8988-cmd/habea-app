@@ -1,14 +1,16 @@
 // ===== ХАБЭА аппын тохиргоо =====
-// 1) Firebase Console → Project settings → "Your apps" → Web app → firebaseConfig-ийг доор хуулна.
-// 2) domains: зөвхөн эдгээр имэйлийн домэйнтэй хүн нэвтэрнэ (жишээ: "nhog.mn").
+// Firebase вэб аппын тохиргоо (нууц биш, хөтөч дээр ажиллахад зориулсан утгууд)
 window.HABEA_CONFIG = {
   firebase: {
-    apiKey: "ЭНД_ТАНЫ_API_KEY",
-    authDomain: "ТАНЫ-ТӨСӨЛ.firebaseapp.com",
-    projectId: "ТАНЫ-ТӨСӨЛ",
-    storageBucket: "ТАНЫ-ТӨСӨЛ.appspot.com",
-    messagingSenderId: "000000000000",
-    appId: "1:000000000000:web:xxxxxxxxxxxx"
+    apiKey: "AIzaSyBzX4xEdrIc4LU5uNAdlZyKvX3H6BY6pRM",
+    authDomain: "habea-c2172.firebaseapp.com",
+    projectId: "habea-c2172",
+    storageBucket: "habea-c2172.firebasestorage.app",
+    messagingSenderId: "766297061446",
+    appId: "1:766297061446:web:94726bb63c3cafeb55f247"
   },
-  domains: ["nhog.mn"]   // ← ЗААВАЛ шалгаж солино: байгууллагын имэйлийн домэйн (@-ийн ард байгаа хэсэг)
+  // Хоосон бол ямар ч имэйлээр бүртгүүлнэ, гэхдээ админ зөвшөөрөх хүртэл апп ашиглах эрхгүй.
+  // Жишээ: ["ulaanbaatar.mn"] гэвэл зөвхөн тэр домэйнтэй хүн бүртгүүлнэ.
+  domains: [],
+  google: false   // Google-ээр нэвтрэхийг Firebase дээр асаасан бол true болгоно
 };

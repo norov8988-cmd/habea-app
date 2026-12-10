@@ -9,8 +9,8 @@ exports.handler = async (event) => {
     // 1. Нэвтэрсэн, имэйлээ баталгаажуулсан хэрэглэгч мөн эсэхийг шалгах
     const token = (event.headers.authorization || "").replace(/^Bearer /, "");
     const user = await admin.auth().verifyIdToken(token);
-    const allowed = (process.env.ALLOWED_DOMAINS || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
-    if (!user.email_verified || (allowed.length && !allowed.some(d => user.email.toLowerCase().endsWith("@" + d))))
+    const prof = (await admin.firestore().doc("users/" + user.uid).get()).data() || {};
+    if (!user.email_verified || !["head", "admin"].includes(prof.role))
       return { statusCode: 403, body: "forbidden" };
 
     // 2. Хүсэлтийг унших
