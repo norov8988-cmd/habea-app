@@ -26,7 +26,7 @@ async function tg(text) {
 const esc = s => String(s ?? "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 
 const ITEMS = ["Компьютер хэвийн ажиллагаатай", "Дэлгэц, гар, хулгана хэвийн", "Принтер, хувилагч хэвийн", "Цахилгааны залгуур хэвийн", "Уртасгуур гэмтэлгүй", "Цахилгааны утас ил задгай биш", "Цонх, хаалга хэвийн", "Хогийн саванд хоолны үлдэгдэл болон өмхийрөх, муудах зүйлгүй"];
-const UNITS = { mt: "МТ хэлтэс", tsakhilgaan: "Цахилгаан", "aj-akhui": "Аж ахуй" };
+const UNITS = { mt: "МТ хэлтэс", tsakhilgaan: "СААХ", "aj-akhui": "СААХ" };
 const SITE = () => (process.env.URL || "").replace(/\/$/, "");
 
 module.exports = { app, tg, esc, ITEMS, UNITS, SITE };

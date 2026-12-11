@@ -298,7 +298,7 @@ h3{font-size:17px;margin:26px 0 10px}
     <div class="wk-head"><h2>Засвар хийх асуудлууд</h2><div class="seg" id="sf"><button data-f="act" aria-pressed="true">Шийдээгүй</button><button data-f="done" aria-pressed="false">Шийдсэн</button></div></div>
     <div class="uf" id="uf"></div>
     <div class="iss" id="iss"></div>
-    <p class="lnk">Хариуцагч нэгж бүрт өөрийн хэсгийн холбоосыг өгнө: аппын холбоосын ард <code>#zasvar-mt</code>, <code>#zasvar-tsakhilgaan</code>, <code>#zasvar-aj-akhui</code> гэж нэмэхэд шууд тэр хэсэг нээгдэнэ.</p>
+    <p class="lnk">Хариуцагч нэгж бүрт өөрийн хэсгийн холбоосыг өгнө: аппын холбоосын ард <code>#zasvar-mt</code> (МТ хэлтэс), <code>#zasvar-aj-akhui</code> (СААХ — цахилгаан, сантехник, аж ахуй) гэж нэмэхэд шууд тэр хэсэг нээгдэнэ.</p>
   </section>
 
 <style>
@@ -564,9 +564,11 @@ const IC=[
 '<path d="M3 20c4 0 4-6 8-6s3 6 7 4"/><path d="M14 4l3 3M17 4l-3 3"/><path d="M11 14 15.5 6"/>',
 '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M12 3v18M4 12h16"/>',
 '<path d="M5 7h14l-1.5 13h-11z"/><path d="M3 7h18M9 7V4h6v3M10 11v6M14 11v6"/>'];
-const UNITS={mt:"Мэдээллийн технологийн хэлтэс",tsakhilgaan:"Санхүү, аж ахуй (цахилгаан)","aj-akhui":"Аж ахуй, үйлчилгээ"};
-const UNIT_SHORT={mt:"МТ хэлтэс",tsakhilgaan:"Цахилгаан","aj-akhui":"Аж ахуй"};
-const ITEM_UNIT=["mt","mt","mt","tsakhilgaan","tsakhilgaan","tsakhilgaan","aj-akhui","aj-akhui"];
+// Цахилгаанчин, сантехникч орон тоонд байхгүй тул цахилгаан, аж ахуйн асуудал бүгд СААХ-д очно (гэрээт засварчин дуудна)
+const UNITS={mt:"Мэдээллийн технологийн хэлтэс","aj-akhui":"Санхүү, аж ахуйн хэлтэс"};
+const UNIT_SHORT={mt:"МТ хэлтэс","aj-akhui":"СААХ",tsakhilgaan:"СААХ"};
+const unitOf=u=>u==="tsakhilgaan"?"aj-akhui":u; // хуучин "цахилгаан" бүртгэлийг СААХ-д тооцно
+const ITEM_UNIT=["mt","mt","mt","aj-akhui","aj-akhui","aj-akhui","aj-akhui","aj-akhui"];
 const STL={open:"Шинэ",doing:"Засварлаж байна",done:"Шийдсэн"};
 const DAYS=["Даваа","Мягмар","Лхагва","Пүрэв","Баасан"];
 const SH={am:"Өглөө",pm:"Орой"};
@@ -949,14 +951,14 @@ function renderSet(){
 }
 
 function renderFix(){
-  const cnt=u=>issues.filter(x=>x.status!=="done"&&(u==="all"||x.unit===u)).length;
+  const cnt=u=>issues.filter(x=>x.status!=="done"&&(u==="all"||unitOf(x.unit)===u)).length;
   $("uf").innerHTML=[["all","Бүгд"],...Object.keys(UNITS).map(u=>[u,UNIT_SHORT[u]])].map(([u,l])=>`<button data-u="${u}" aria-pressed="${S2.unit===u}">${l} (${cnt(u)})</button>`).join("");
   for(const b of $("sf").children)b.setAttribute("aria-pressed",b.dataset.f===S2.f);
-  const list=issues.filter(x=>(S2.unit==="all"||x.unit===S2.unit)&&(S2.f==="done"?x.status==="done":x.status!=="done")).sort((a,b)=>S2.f==="done"?b.updAt-a.updAt:a.at-b.at);
+  const list=issues.filter(x=>(S2.unit==="all"||unitOf(x.unit)===S2.unit)&&(S2.f==="done"?x.status==="done":x.status!=="done")).sort((a,b)=>S2.f==="done"?b.updAt-a.updAt:a.at-b.at);
   $("iss").innerHTML=list.map(x=>{const age=Math.floor((Date.now()-x.at)/864e5);return `<div class="is ${x.status}">
     <div class="h"><span>${esc(dName(x.dept))} · ${esc(ITEMS[x.item]||"")}</span><span class="pill ${x.status}">${STL[x.status]||""}</span></div>
     ${x.note?`<div>${esc(x.note)}</div>`:""}
-    <div class="m">${esc(md(x.date))} ${SH[x.shift]||""} · мэдэгдсэн: ${esc(who(x.by))} · хариуцагч: ${esc(UNITS[x.unit]||"")}${x.status!=="done"&&age>0?` · <b style="color:var(--bad)">${age} хоног хүлээгдэж байна</b>`:""}</div>
+    <div class="m">${esc(md(x.date))} ${SH[x.shift]||""} · мэдэгдсэн: ${esc(who(x.by))} · хариуцагч: ${esc(UNITS[unitOf(x.unit)]||"")}${x.status!=="done"&&age>0?` · <b style="color:var(--bad)">${age} хоног хүлээгдэж байна</b>`:""}</div>
     ${x.photos?`<div><button class="phv" data-pk="${esc(x.pkey||"")}">📷 Зураг харах (${x.photos})</button></div>`:""}
     ${x.fix?`<div class="m">Хийсэн ажил: ${esc(x.fix)}${x.updBy?" · "+esc(who(x.updBy)):""}</div>`:""}
     ${x.status!=="done"?`<div class="a"><input type="text" placeholder="Юу хийсэн бэ? (жишээ: уртасгуурыг шинээр сольсон)" data-fx="${esc(x.id)}">${x.status==="open"?`<button data-st="doing" data-id="${esc(x.id)}">Хүлээж авлаа</button>`:""}<button class="go" data-st="done" data-id="${esc(x.id)}">Шийдсэн</button></div>`:""}
@@ -972,7 +974,7 @@ async function setIssue(id,st){
 }
 function routeHash(){
   const h=(location.hash||"").slice(1),m={bogluh:"fill",doloo:"week",tailan:"report",zasvar:"fix",zaavar:"guide",zaavarchilgaa:"brief",tanilcah:"me"};
-  if(h.startsWith("tanilcah-")){S.view="me";S5.want=h.slice(9)}else if(h.startsWith("zasvar")){S.view="fix";const u=h.slice(7);S2.unit=UNITS[u]?u:"all"}else if(m[h])S.view=m[h];
+  if(h.startsWith("tanilcah-")){S.view="me";S5.want=h.slice(9)}else if(h.startsWith("zasvar")){S.view="fix";const u=h.slice(7);S2.unit=UNITS[unitOf(u)]?unitOf(u):"all"}else if(m[h])S.view=m[h];
 }
 function render(){
   for(const b of $("tabs").children)b.setAttribute("aria-selected",b.dataset.v===S.view);
