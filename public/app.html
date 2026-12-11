@@ -318,6 +318,11 @@ h3{font-size:17px;margin:26px 0 10px}
 </style>
 <style>
 .ck{display:grid;gap:2px;margin:10px 0}
+.fl{display:grid;gap:8px;margin:10px 0}
+.fi{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);flex-wrap:wrap}
+.fi.rd{border-color:var(--ok);background:var(--okb)}
+.fic{font-size:24px}.fin{flex:1 1 200px;display:grid}.fin small{color:var(--mut);font-size:13px}
+.fi .btn{min-height:40px}
 .ck label{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px;cursor:pointer;font-size:16px}
 .ck label:hover{background:var(--blue2)}
 .ck input{width:22px;height:22px;flex:none;margin-top:1px}
@@ -366,6 +371,18 @@ h3{font-size:17px;margin:26px 0 10px}
       <div class="iss" id="bItems"></div>
     </div>
     <div id="bAcks" hidden>
+      <div class="card" style="margin-bottom:16px">
+        <h2 style="font-size:19px;margin-bottom:8px">Шинэ ажилтан бүртгэх</h2>
+        <div class="row">
+          <label class="fld"><span>Овог нэр</span><input type="text" id="hName" placeholder="Д.Болд"></label>
+          <label class="fld"><span>Албан тушаал</span><input type="text" id="hPos" placeholder="Нярав"></label>
+          <label class="fld"><span>Хэлтэс</span><select id="hDept"></select></label>
+          <label class="fld"><span>Ажилд орсон огноо</span><input type="date" id="hStart"></label>
+          <label class="fld"><span>Аппын бүртгэл (байвал)</span><select id="hUser"></select></label>
+        </div>
+        <div class="acts"><button class="btn" id="hSave">Бүртгэх</button><span class="hint">Бүртгэсэн хүн: таны нэр автоматаар орно</span></div>
+        <div class="scroll" style="margin-top:14px"><table class="stack" id="hTab"></table></div>
+      </div>
       <div class="sum" id="aSum"></div>
       <div class="row" style="margin-bottom:12px">
         <label class="fld" style="max-width:200px"><span>Сар</span><input type="month" id="aMon"></label>
@@ -438,7 +455,13 @@ h3{font-size:17px;margin:26px 0 10px}
     <h2 style="font-size:22px;margin-bottom:6px">Хэрэглэгчид</h2>
     <p style="color:var(--mut);margin:0 0 12px;font-size:15px">Шинээр бүртгүүлсэн хүнийг зөвшөөрсний дараа л апп ашиглана.</p>
     <div id="uList" class="iss" style="margin-bottom:28px"></div>
-    <h2 style="font-size:22px;margin-bottom:6px">Журмын холбоос</h2>
+    <h2 style="font-size:22px;margin-bottom:6px">Журам, зааварчилгааны файлууд</h2>
+    <p style="color:var(--mut);margin:0 0 10px;font-size:15px">Шинэ ажилтан эдгээр файлыг «Танилцах» табаас нээж уншина. PDF, Word, зураг, 10 MB хүртэл.</p>
+    <div id="fList" class="fl"></div>
+    <div class="row" style="margin:12px 0 6px"><label class="fld"><span>Файлын нэр (харагдах)</span><input type="text" id="fTitle" placeholder="Жишээ: НХОГ-ын Хөдөлмөрийн дотоод журам"></label>
+      <label class="fld"><span>Файл</span><input type="file" id="fIn" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg"></label><button class="btn" id="fUp">Байршуулах</button></div>
+    <div class="hint" id="fUpSt" style="margin-bottom:28px"></div>
+    <h2 style="font-size:22px;margin-bottom:6px">Журмын холбоос (заавал биш)</h2>
     <p style="color:var(--mut);margin:0 0 10px;font-size:15px">Шинэ ажилтан танилцах НХОГ-ын журмын файлын холбоос (Google Drive г.м., https://-ээр эхэлнэ).</p>
     <div class="row" style="margin-bottom:28px"><label class="fld"><span>Холбоос</span><input type="text" id="rUrl" placeholder="https://drive.google.com/..."></label><button class="btn" id="rSave">Хадгалах</button></div>
     <h2 style="font-size:22px;margin-bottom:6px">Хэлтсүүд</h2>
@@ -657,12 +680,12 @@ const meTodo=()=>(myOnb()?0:1)+((myProf().job&&SPECIAL[myProf().job]&&!mySp())?1
 const ymdhm=t=>{const d=new Date(t);return `${ymd(d)} ${hm(t)}`};
 function ckList(kind){const t=AK(kind),c=S4.chk[kind]||(S4.chk[kind]=t.items.map(()=>false));
   return `<div class="ck" data-k="${kind}">${t.items.map((x,i)=>`<label class="${c[i]?"on":""}"><input type="checkbox" data-i="${i}" ${c[i]?"checked":""}> <span>${i+1}. ${esc(x)}</span></label>`).join("")}</div>
-  <div class="acts"><button class="btn" data-save="${kind}" ${c.every(Boolean)?"":"disabled"}>${kind==="onboard"?"Танилцав":"Танилцаж, хадгалах"}</button><span style="font-size:14px;color:var(--mut)">${c.filter(Boolean).length}/${c.length} уншиж тэмдэглэсэн</span></div>`}
+  <div class="acts"><button class="btn" data-save="${kind}" ${c.every(Boolean)&&(kind!=="onboard"||allOpened())?"":"disabled"}>${kind==="onboard"?"Танилцав":"Танилцаж, хадгалах"}</button><span style="font-size:14px;color:var(--mut)">${c.filter(Boolean).length}/${c.length} уншиж тэмдэглэсэн</span></div>`}
 function renderMe(){
   const o=myOnb();
   $("meOn").innerHTML=`<div class="mh"><h2>НХОГ-ын журам, ХАБЭА-ын зааварчилгаа</h2><span class="tpill">Анх ажилд орсон ажилтан</span></div>`+(o?
-    `<div class="dn" style="margin-top:10px">✓ Та ${esc(ymdhm(o.at))}-д танилцсан</div>`:
-    `<p style="margin:6px 0 0">Ажилд шинээр орсон бол доорх зүйл бүрийг уншиж, тэмдэглээд <b>«Танилцав»</b> дарна уу.${rulesUrl?` Журмын эх хувь: <a href="${esc(rulesUrl)}" target="_blank" rel="noopener">энд дарж нээнэ</a>.`:""} Дэлгэрэнгүйг «ХАБЭА заавар» табаас үзнэ.</p>`+ckList("onboard"));
+    `<div class="dn" style="margin-top:10px">✓ Та ${esc(ymdhm(o.at))}-д танилцсан</div>`+filesBlock(true):
+    `<p style="margin:6px 0 0">Ажилд шинээр орсон бол доорх зүйл бүрийг уншиж, тэмдэглээд <b>«Танилцав»</b> дарна уу.${rulesUrl?` Журмын эх хувь: <a href="${esc(rulesUrl)}" target="_blank" rel="noopener">энд дарж нээнэ</a>.`:""} Дэлгэрэнгүйг «ХАБЭА заавар» табаас үзнэ.</p>`+filesBlock(false)+ckList("onboard"));
   const j=myProf().job,sp=$("meSp");
   if(j&&SPECIAL[j]){sp.hidden=false;const d=mySp();
     sp.innerHTML=`<div class="mh"><h2>Өдөр тутмын онцгой зааварчилгаа · ${esc(SPECIAL[j].n)}</h2><span class="tpill">${esc(today)}</span></div>`+(d?
@@ -673,7 +696,52 @@ function renderMe(){
   $("meHist").innerHTML=`<thead><tr><th>Огноо, цаг</th><th>Зааварчилгаа</th><th>Зүйл</th></tr></thead><tbody>${mine.map(a=>`<tr><td>${esc(ymdhm(a.at))}</td><td style="text-align:left">${esc((AK(a.kind)||{n:a.kind}).n)}</td><td>${(a.items||[]).length}</td></tr>`).join("")||'<tr><td colspan="3">Бүртгэл алга</td></tr>'}</tbody>`;
 }
 function acksFiltered(){return acks.filter(a=>(S4.kind==="all"||a.kind===S4.kind)&&(a.kind==="onboard"||String(a.date).startsWith(S4.mon))).sort((a,b)=>b.at-a.at)}
+// ===== Журмын файл (Firestore-д хэсэгчлэн хадгална, Spark багцад багтана) ба шинэ ажилтны бүртгэл =====
+let dfiles=[],hires=[],opened={};
+try{opened=JSON.parse(localStorage.getItem("habea.opened")||"{}")}catch(e){}
+const CH=700000,MAXF=10*1024*1024;
+const kb=n=>n>1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";
+function b64(buf){let s="",u=new Uint8Array(buf);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
+async function uploadFile(file,title){
+  if(file.size>MAXF){toast("Файл 10 MB-аас хэтэрч болохгүй");return}
+  const data=b64(await file.arrayBuffer()),n=Math.ceil(data.length/CH),id="f"+Date.now().toString(36);
+  $("fUpSt").textContent="Байршуулж байна… 0/"+n;
+  try{for(let i=0;i<n;i++){await db.doc(`docs_files/${id}/c/${i}`).set({d:data.slice(i*CH,(i+1)*CH)});$("fUpSt").textContent=`Байршуулж байна… ${i+1}/${n}`}
+    await db.doc("docs_files/"+id).set({title:(title||file.name).slice(0,120),name:file.name.slice(0,150),type:file.type||"application/octet-stream",size:file.size,chunks:n,by:me,byName:myName,at:Date.now()});
+    $("fUpSt").textContent="";toast("Файл байршлаа")}catch(e){$("fUpSt").textContent="";toast("Байршуулж чадсангүй")}
+}
+async function openFile(id,btn){
+  const f=dfiles.find(x=>x.id===id);if(!f)return;
+  const w=window.open("","_blank");if(w)try{w.document.title=f.title;w.document.body.innerHTML='<p style="font:16px sans-serif;padding:20px">Ачааллаж байна…</p>'}catch(_){}
+  if(btn){btn.disabled=true;btn.textContent="Ачааллаж байна…"}
+  try{let d="";for(let i=0;i<f.chunks;i++){const s=await db.doc(`docs_files/${id}/c/${i}`).get();d+=s.exists?(s.data().d||""):""}
+    const bin=atob(d),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    const url=URL.createObjectURL(new Blob([u],{type:f.type}));
+    if(w&&f.type==="application/pdf")w.location.href=url;
+    else{if(w)w.close();const a=document.createElement("a");a.href=url;a.download=f.name;document.body.appendChild(a);a.click();a.remove()}
+    opened[id]=Date.now();try{localStorage.setItem("habea.opened",JSON.stringify(opened))}catch(_){}
+  }catch(e){if(w)w.close();toast("Файлыг нээж чадсангүй")}
+  if(S.view==="me")renderMe();if(S.view==="set")renderFiles();
+}
+function filesBlock(done){
+  if(!dfiles.length)return rulesUrl?"":'<p class="hint">Админ журмын файл байршуулаагүй байна.</p>';
+  return `<div class="fl">${dfiles.map(f=>`<div class="fi ${opened[f.id]?"rd":""}"><span class="fic">📄</span><span class="fin"><b>${esc(f.title)}</b><small>${esc(f.name)} · ${kb(f.size)}</small></span><button class="btn ${opened[f.id]?"ghost":""}" data-open="${esc(f.id)}">${opened[f.id]?"✓ Уншсан · дахин нээх":"Нээж унших"}</button></div>`).join("")}</div>${done?"":`<p class="hint">Файл бүрийг нээж уншсаны дараа доорх зүйлсийг тэмдэглэнэ.</p>`}`;
+}
+const allOpened=()=>dfiles.every(f=>opened[f.id]);
+function renderFiles(){
+  $("fList").innerHTML=dfiles.map(f=>`<div class="fi"><span class="fic">📄</span><span class="fin"><b>${esc(f.title)}</b><small>${esc(f.name)} · ${kb(f.size)} · ${esc(f.byName||"")} · ${esc(ymd(new Date(f.at)))}</small></span><button class="btn ghost" data-open="${esc(f.id)}">Нээх</button><button class="btn ghost" data-del="${esc(f.id)}">Устгах</button></div>`).join("")||'<p class="hint">Файл байршуулаагүй байна.</p>';
+}
+function hireStatus(h){const a=h.uid&&acks.find(x=>x.uid===h.uid&&x.kind==="onboard");return a?{t:"Танилцсан "+ymdhm(a.at),c:"done"}:h.paper?{t:"Цаасаар танилцсан "+(h.paperAt?ymd(new Date(h.paperAt)):""),c:"done"}:{t:"Танилцаагүй",c:"open"}}
+function renderHires(){
+  const st=staff();
+  if(document.activeElement!==$("hUser"))$("hUser").innerHTML=`<option value="">— Аппад бүртгэлгүй —</option>`+st.map(u=>`<option value="${esc(u.uid)}">${esc(u.name||"")} · ${esc(u.email||"")}</option>`).join("");
+  if(!$("hDept").options.length)$("hDept").innerHTML=depts.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("");
+  const rs=[...hires].sort((a,b)=>String(b.start).localeCompare(String(a.start)));
+  $("hTab").innerHTML=`<thead><tr><th>Ажилтан</th><th>Албан тушаал</th><th>Хэлтэс</th><th>Ажилд орсон</th><th>Бүртгэсэн</th><th>Танилцсан эсэх</th><th></th></tr></thead><tbody>${rs.map(h=>{const s=hireStatus(h);return `<tr><td style="text-align:left">${esc(h.name)}</td><td style="text-align:left">${esc(h.position)}</td><td style="text-align:left">${esc(dName(h.dept))}</td><td>${esc(h.start)}</td><td>${esc(h.byName||"")}<br><small>${esc(ymdhm(h.at))}</small></td><td><span class="pill ${s.c}">${esc(s.t)}</span></td><td>${s.c==="open"?`<button class="phv" data-paper="${esc(h.id)}">Цаасаар танилцсан</button>`:""}</td></tr>`}).join("")||'<tr><td colspan="7">Шинэ ажилтан бүртгээгүй байна</td></tr>'}</tbody>`;
+}
+
 function renderAcks(){
+  renderHires();
   if(!$("aKind").options.length)$("aKind").innerHTML=[["all","Бүгд"],["onboard",ONBOARD.n],...Object.entries(SPECIAL).map(([k,v])=>[k,v.n])].map(([k,l])=>`<option value="${k}">${l}</option>`).join("");
   $("aKind").value=S4.kind;$("aMon").value=S4.mon;
   const rs=acksFiltered(),st=staff(),spec=st.filter(u=>u.job&&SPECIAL[u.job]),miss=spec.filter(u=>!acks.some(a=>a.uid===u.uid&&a.kind===u.job&&a.date===today)),noOn=st.filter(u=>!acks.some(a=>a.uid===u.uid&&a.kind==="onboard"));
@@ -686,7 +754,7 @@ function renderAcks(){
 async function saveAck(kind){
   const t=AK(kind),now=Date.now(),id=ackId(me,today,kind);
   if(acks.some(a=>a.id===id)){toast("Аль хэдийн бүртгэгдсэн");return}
-  try{await db.doc("acks/"+id).set({uid:me,name:myName,kind,date:today,at:now,items:t.items.slice(),job:myProf().job||""});S4.chk[kind]=null;toast("Танилцсан бүртгэл үүслээ")}catch(x){toast("Хадгалж чадсангүй");renderMe()}
+  try{await db.doc("acks/"+id).set({uid:me,name:myName,kind,date:today,at:now,items:t.items.slice(),job:myProf().job||"",files:kind==="onboard"?dfiles.map(f=>({id:f.id,title:f.title,openedAt:opened[f.id]||null})):[]});S4.chk[kind]=null;toast("Танилцсан бүртгэл үүслээ")}catch(x){toast("Хадгалж чадсангүй");renderMe()}
 }
 let users=[],briefs=[],S3={sub:"mine",filt:"all",pick:new Set(),type:"repeat",formReady:false};
 const BT={
@@ -741,6 +809,7 @@ function renderBrief(){
 const RL={pending:"Хүлээгдэж буй",head:"Ажилтан",admin:"Админ",blocked:"Хаасан"};
 const SEED=[["r501","501 · Бүтээмжийн менежер"],["r502","502 · Төлөвлөлт судалгааны хэлтэс"],["r503","503 · Зураг төслийн хяналтын хэлтэс"],["r504","504 · Хууль, дотоод хяналтын хэлтэс"],["r505","505 · Санхүү, аж ахуйн хэлтэс"],["r505a","505-А · Мэдээллийн технологийн хэлтэс (Удирдлага)"],["r507","507 · Газрын дарга"],["r510","510 · Барилга захиалагчийн хяналтын хэлтэс"],["r511","511 · Ерөнхий инженер"],["r512","512 · Сургалтын өрөө"],["r516","516 · Барилга захиалагчийн хяналтын хэлтсийн дарга"],["zakhirgaa","523 · Захиргааны хэлтэс"],["r524","524 · Мэдээллийн технологийн хэлтэс"]].map(([id,name])=>({id,name}));
 function renderSet(){
+  renderFiles();
   $("dSeed").hidden=depts.length>0;
   const us=[...users].sort((a,b)=>(a.role==="pending"?0:1)-(b.role==="pending"?0:1)||(b.at||0)-(a.at||0));
   $("uList").innerHTML=us.map(x=>`<div class="is ${x.role==="pending"?"":"done"}" style="opacity:1;border-left-color:${x.role==="pending"?"var(--yel)":x.role==="blocked"?"var(--bad)":"var(--ok)"}">
@@ -791,8 +860,17 @@ async function saveDepts(list){
   try{await db.doc("config/main").set({depts:list},{merge:true});toast("Хадгаллаа")}catch(e){toast("Хадгалж чадсангүй: зөвхөн админ өөрчилнө")}
 }
 
+document.addEventListener("click",e=>{const b=e.target.closest("button[data-open]");if(b){openFile(b.dataset.open,S.view==="me"?b:null);return}
+  const d=e.target.closest("button[data-del]");if(d){if(!d.dataset.sure){d.dataset.sure=1;d.textContent="Итгэлтэй юу?";return}
+    const f=dfiles.find(x=>x.id===d.dataset.del);d.disabled=true;(async()=>{try{for(let i=0;i<(f?f.chunks:0);i++)await db.doc(`docs_files/${f.id}/c/${i}`).delete();await db.doc("docs_files/"+d.dataset.del).delete();toast("Устгалаа")}catch(x){toast("Устгаж чадсангүй")}})();return}
+  const pp=e.target.closest("button[data-paper]");if(pp){pp.disabled=true;db.doc("hires/"+pp.dataset.paper).update({paper:true,paperAt:Date.now(),paperBy:myName}).then(()=>toast("Тэмдэглэлээ"),()=>toast("Хадгалж чадсангүй"))}});
+$("fUp").onclick=async()=>{const f=$("fIn").files[0];if(!f){toast("Файлаа сонгоно уу");return}$("fUp").disabled=true;await uploadFile(f,$("fTitle").value.trim());$("fUp").disabled=false;$("fIn").value="";$("fTitle").value=""};
+$("hSave").onclick=async()=>{const name=$("hName").value.trim(),pos=$("hPos").value.trim();if(!name||!pos){toast("Нэр, албан тушаалаа бичнэ үү");return}
+  const id="h"+Date.now().toString(36);$("hSave").disabled=true;
+  try{await db.doc("hires/"+id).set({name:name.slice(0,80),position:pos.slice(0,80),dept:$("hDept").value,start:$("hStart").value||today,uid:$("hUser").value,by:me,byName:myName,at:Date.now(),paper:false});
+    $("hName").value="";$("hPos").value="";toast("Шинэ ажилтан бүртгэгдлээ")}catch(x){toast("Хадгалж чадсангүй")}$("hSave").disabled=false};
 $("v-me").addEventListener("change",e=>{const box=e.target.closest(".ck");if(!box)return;const k=box.dataset.k;S4.chk[k][+e.target.dataset.i]=e.target.checked;renderMe()});
-$("v-me").addEventListener("click",e=>{const b=e.target.closest("button[data-save]");if(!b)return;b.disabled=true;saveAck(b.dataset.save)});
+$("v-me").addEventListener("click",e=>{const b=e.target.closest("button[data-save]");if(b&&b.dataset.save==="onboard"&&!allOpened()){toast("Эхлээд бүх файлыг нээж уншина уу");return}if(!b)return;b.disabled=true;saveAck(b.dataset.save)});
 $("aKind").onchange=e=>{S4.kind=e.target.value;renderAcks()};$("aMon").onchange=e=>{S4.mon=e.target.value||today.slice(0,7);renderAcks()};
 $("aCopy").onclick=()=>copy([["Огноо","Цаг","Ажилтан","Зааварчилгаа","Тэмдэглэсэн зүйл"],...acksFiltered().map(a=>[ymd(new Date(a.at)),hm(a.at),a.name||uName(a.uid),(AK(a.kind)||{n:a.kind}).n,(a.items||[]).length])].map(r=>r.join("\t")).join("\n"));
 $("bSeg").onclick=e=>{const b=e.target.closest("button[data-b]");if(!b)return;S3.sub=b.dataset.b;if(S3.sub==="new")S3.formReady=false;renderBrief()};
@@ -918,6 +996,9 @@ async function start(u,prof){
     if(canEdit){const p=users.filter(x=>x.role==="pending").length;$("setTab").innerHTML="Тохиргоо"+(p?` <span class="bdg">${p}</span>`:"")}},e=>{});
   (canEdit?db.collection("acks").orderBy("at","desc").limit(3000):db.collection("acks").where("uid","==",me)).onSnapshot(sn=>{acks=sn.docs.map(d=>({...d.data(),id:d.id}));
     if(S.view==="me")renderMe();else if(S.view==="brief"&&S3.sub==="acks")renderAcks();const td=meTodo();$("meBdg").hidden=!td;$("meBdg").textContent=td},e=>{});
+  db.collection("docs_files").onSnapshot(sn=>{dfiles=sn.docs.map(d=>({...d.data(),id:d.id})).filter(f=>f.chunks).sort((a,b)=>a.at-b.at);if(S.view==="me")renderMe();if(S.view==="set")renderFiles()},e=>{});
+  if(canEdit)db.collection("hires").onSnapshot(sn=>{hires=sn.docs.map(d=>({...d.data(),id:d.id}));if(S.view==="brief"&&S3.sub==="acks")renderHires()},e=>{});
+  if(!$("hStart").value)$("hStart").value=today;
   db.collection("briefings").orderBy("at","desc").limit(500).onSnapshot(sn=>{briefs=sn.docs.map(d=>({...d.data(),id:d.id}));
     if(S.view==="brief"&&S3.sub!=="new")renderBrief();else if(S.view==="fill")renderDailyBox();
     const mp=myPending().length;$("brBdg").hidden=!mp;$("brBdg").textContent=mp;$("brBdg2").hidden=!mp;$("brBdg2").textContent=mp},e=>{});

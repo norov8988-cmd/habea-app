@@ -65,6 +65,20 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
+    // Журмын файлууд (хэсэгчлэн): бүгд уншина, админ байршуулна
+    match /docs_files/{id} {
+      allow read: if member();
+      allow write: if admin();
+      match /c/{n} {
+        allow read: if member();
+        allow write: if admin();
+      }
+    }
+    // Шинэ ажилтны бүртгэл: админ үүсгэж, засна
+    match /hires/{id} {
+      allow read, write: if admin();
+    }
+
     match /issues/{id} {
       allow read: if member();
       allow create: if member() && request.resource.data.by == request.auth.uid;
