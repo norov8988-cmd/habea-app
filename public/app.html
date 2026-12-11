@@ -1105,14 +1105,14 @@ $("aMode").onclick=()=>{reg=!reg;$("aName").hidden=!reg;$("aName").required=reg;
 $("aForm").onsubmit=async e=>{e.preventDefault();const em=$("aEmail").value.trim(),pw=$("aPass").value;
   if(!okDomain(em)){$("aErr").textContent="Зөвхөн байгууллагын имэйл (@"+CFG.domains.join(", @")+") ашиглана";return}
   $("aBtn").disabled=true;$("aErr").textContent="";
-  try{if(reg){const c=await auth.createUserWithEmailAndPassword(em,pw);await c.user.updateProfile({displayName:$("aName").value.trim().slice(0,60)});await c.user.sendEmailVerification();showAuth(true,c.user)}else await auth.signInWithEmailAndPassword(em,pw)}catch(x){aerr(x)}
+  try{if(reg){regging=true;const c=await auth.createUserWithEmailAndPassword(em,pw);await c.user.updateProfile({displayName:$("aName").value.trim().slice(0,60)});regging=false;gate(c.user)}else await auth.signInWithEmailAndPassword(em,pw)}catch(x){regging=false;aerr(x)}
   $("aBtn").disabled=false};
 $("gLogin").onclick=async()=>{$("aErr").textContent="";const pr=new firebase.auth.GoogleAuthProvider();if(CFG.domains&&CFG.domains.length===1)pr.setCustomParameters({hd:CFG.domains[0]});try{await auth.signInWithPopup(pr)}catch(x){aerr(x)}};
 $("aForgot").onclick=async()=>{const em=$("aEmail").value.trim();if(!em){$("aErr").textContent="Эхлээд имэйлээ бичнэ үү";return}try{await auth.sendPasswordResetEmail(em);$("aErr").textContent="Нууц үг сэргээх холбоос имэйлээр илгээлээ"}catch(x){aerr(x)}};
 $("vResend").onclick=async()=>{try{await auth.currentUser.sendEmailVerification();toast("Дахин илгээлээ")}catch(x){toast("Түр хүлээгээд дахин оролдоно уу")}};
 $("vDone").onclick=async()=>{await auth.currentUser.reload();if(auth.currentUser.emailVerified){await auth.currentUser.getIdToken(true);gate(auth.currentUser)}else toast("Баталгаажаагүй байна. Имэйлээ шалгана уу.")};
 $("vOut").onclick=$("logout").onclick=()=>auth.signOut().then(()=>location.reload());
-let started=false;
+let started=false,regging=false;
 async function gate(u){
   const fdb=firebase.firestore();let v=null;
   try{const pr=await fdb.doc("users/"+u.uid).get();v=pr.exists?pr.data():null;
@@ -1126,7 +1126,8 @@ $("pCheck").onclick=()=>gate(auth.currentUser);$("pOut").onclick=()=>auth.signOu
 auth.onAuthStateChanged(u=>{
   if(!u){showAuth(false);return}
   if(!okDomain(u.email)){auth.signOut();showAuth(false);$("aErr").textContent="Зөвхөн байгууллагын имэйлээр нэвтэрнэ";return}
-  if(!u.emailVerified){showAuth(true,u);return}
+  // Имэйл баталгаажуулалт шаардахгүй: админ Тохиргоо хэсгээс гараар зөвшөөрнө
+  if(regging)return;
   gate(u);
 });
 async function start(u,prof){
@@ -1136,7 +1137,7 @@ async function start(u,prof){
   render();
   canEdit=prof.role==="admin";if(prof.name)myName=prof.name;names[me]=myName;$("meName").textContent=myName+" · "+u.email;
   $("setTab").hidden=!canEdit;
-  db.collection("users").onSnapshot(sn=>{users=sn.docs.map(d=>({...d.data(),uid:d.id}));if(S.view==="set")renderSet();if(S.view==="me")renderMe();if(S.view==="brief"&&S3.sub!=="new")renderBrief();if(S.view==="brief"&&S3.sub==="new")renderPick();
+  db.collection("users").onSnapshot(sn=>{users=sn.docs.map(d=>({...d.data(),uid:d.id}));{const pn=users.filter(u=>u.role==="pending").length;if(canEdit&&pn>(window.__pn||0)&&window.__pn!==undefined)toast("Шинэ бүртгэлийн хүсэлт ирлээ — Тохиргоо");window.__pn=pn}if(S.view==="set")renderSet();if(S.view==="me")renderMe();if(S.view==="brief"&&S3.sub!=="new")renderBrief();if(S.view==="brief"&&S3.sub==="new")renderPick();
     if(canEdit){const p=users.filter(x=>x.role==="pending").length;$("setTab").innerHTML="Тохиргоо"+(p?` <span class="bdg">${p}</span>`:"")}},e=>{});
   (canEdit?db.collection("acks").orderBy("at","desc").limit(3000):db.collection("acks").where("uid","==",me)).onSnapshot(sn=>{acks=sn.docs.map(d=>({...d.data(),id:d.id}));
     if(S.view==="me")renderMe();else if(S.view==="brief"&&S3.sub==="acks")renderAcks();const td=meTodo();$("meBdg").hidden=!td;$("meBdg").textContent=td},e=>{});

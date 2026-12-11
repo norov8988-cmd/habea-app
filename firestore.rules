@@ -5,7 +5,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() {
-      return request.auth != null && request.auth.token.email_verified == true;
+      // Имэйл баталгаажуулалт шаардахгүй — админ гараар зөвшөөрнө
+      return request.auth != null;
     }
     function role() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
