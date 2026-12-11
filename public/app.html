@@ -112,6 +112,17 @@ select,input[type=date],input[type=text],textarea{width:100%;min-height:44px;pad
 .btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 #noteBox{margin-top:14px}
+.ph{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.phl{display:flex;gap:8px;flex-wrap:wrap}
+.pht{position:relative;width:84px;height:84px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.pht img{width:100%;height:100%;object-fit:cover;cursor:zoom-in}
+.pht button{position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-weight:700;line-height:1}
+.phb{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:1.5px dashed var(--blue);border-radius:12px;color:var(--blue);font-weight:600;cursor:pointer}
+.phb small{color:var(--mut);font-weight:400}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.lb img{max-width:100%;max-height:100%;border-radius:8px}
+.lb button{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;font-size:22px}
+.phv{min-height:36px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);padding:0 12px;font-weight:600;font-size:14px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s}
 .toast.on{opacity:1}
 </style>
@@ -186,6 +197,10 @@ select,input[type=date],input[type=text],textarea{width:100%;min-height:44px;pad
     <div id="noteBox" hidden>
       <label class="fld"><span>Асуудлын тайлбар (юу болсон, ямар арга хэмжээ авсан)</span>
       <textarea id="fNote" rows="3" placeholder="Жишээ: 3-р давхрын принтер цаас гацдаг, засварчинд мэдэгдсэн"></textarea></label>
+      <div class="ph">
+        <div class="phl" id="phList"></div>
+        <label class="phb" id="phAdd"><input type="file" accept="image/*" capture="environment" id="phIn" hidden>📷 Зураг нэмэх <small>(3 хүртэл)</small></label>
+      </div>
     </div>
     <div class="acts">
       <button class="btn ghost" id="allOk">Бүгд хэвийн</button>
@@ -344,6 +359,7 @@ h3{font-size:17px;margin:26px 0 10px}
   <div class="sl"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M14 3l-4 10M7 13h8l1 8H6z"/></svg></i>Цэвэр цэгцтэй байдал хадгал</div>
 </div></footer>
 <div class="toast" id="toast"></div>
+<div class="lb" id="lb" hidden><button id="lbX" aria-label="Хаах">✕</button><img id="lbImg" alt=""></div>
 
 <style>
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
@@ -391,7 +407,7 @@ const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},se
 let db=null,user=null,me=null,canEdit=false;
 let depts=[],checks={},names={};
 const today=ymd(new Date());
-const S={view:"fill",date:today,dept:store.get("habea.dept")||"",shift:new Date().getHours()<13?"am":"pm",ans:Array(8).fill(null),note:"",weekOf:today,wDept:""};
+const S={view:"fill",date:today,dept:store.get("habea.dept")||"",shift:new Date().getHours()<13?"am":"pm",ans:Array(8).fill(null),photos:[],note:"",weekOf:today,wDept:""};
 let unsubW=null,weekKey="",issues=[],S2={unit:"all",f:"act"};
 
 const note=(t,err)=>{const n=$("note");if(!t){n.hidden=true;return}n.hidden=false;n.textContent=t;n.className="msg"+(err?" err":"")};
@@ -419,9 +435,16 @@ function subWeek(){
   },e=>{clearTimeout(t);note("Мэдээлэл уншиж чадсангүй: "+(e&&e.message||e),true)});
 }
 
+// Зургийг утсан дээр нь жижигрүүлж (1280px, JPEG) хадгална — Firestore-д багтаахын тулд
+function shrink(file){return new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{
+  let q=.72,m=1280,url="";for(let t=0;t<5;t++){const k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+    c.getContext("2d").drawImage(im,0,0,c.width,c.height);url=c.toDataURL("image/jpeg",q);if(url.length<260000)break;q-=.12;m=Math.round(m*.8)}ok(url)};im.src=r.result};r.readAsDataURL(file)})}
+function renderPh(){$("phList").innerHTML=S.photos.map((u,i)=>`<div class="pht"><img src="${u}" data-big="${i}" alt="Зураг ${i+1}"><button data-rm="${i}" aria-label="Устгах">×</button></div>`).join("");$("phAdd").hidden=S.photos.length>=3}
+function lightbox(u){$("lbImg").src=u;$("lb").hidden=false}
+async function loadPhotos(k){try{const s=await db.doc("photos/"+k).get();const a=s.exists?(s.data().imgs||[]):[];return a.filter(u=>typeof u==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u)).slice(0,3)}catch(e){return []}}
 function loadForm(){
   const c=checks[key(S.date,S.dept,S.shift)];
-  S.dirty=false;S.ans=c?[...c.items]:Array(8).fill(null);S.note=c?c.note||"":"";$("fNote").value=S.note;
+  S.dirty=false;S.photos=[];S.photosDirty=false;const pk=key(S.date,S.dept,S.shift);if(c&&c.photos&&db)loadPhotos(pk).then(a=>{if(!S.photosDirty&&key(S.date,S.dept,S.shift)===pk){S.photos=a;renderPh()}});if($("phList"))renderPh();S.ans=c?[...c.items]:Array(8).fill(null);S.note=c?c.note||"":"";$("fNote").value=S.note;
 }
 
 function missingToday(){
@@ -499,6 +522,7 @@ function renderFix(){
     <div class="h"><span>${esc(dName(x.dept))} · ${esc(ITEMS[x.item]||"")}</span><span class="pill ${x.status}">${STL[x.status]||""}</span></div>
     ${x.note?`<div>${esc(x.note)}</div>`:""}
     <div class="m">${esc(md(x.date))} ${SH[x.shift]||""} · мэдэгдсэн: ${esc(who(x.by))} · хариуцагч: ${esc(UNITS[x.unit]||"")}${x.status!=="done"&&age>0?` · <b style="color:var(--bad)">${age} хоног хүлээгдэж байна</b>`:""}</div>
+    ${x.photos?`<div><button class="phv" data-pk="${esc(x.pkey||"")}">📷 Зураг харах (${x.photos})</button></div>`:""}
     ${x.fix?`<div class="m">Хийсэн ажил: ${esc(x.fix)}${x.updBy?" · "+esc(who(x.updBy)):""}</div>`:""}
     ${x.status!=="done"?`<div class="a"><input type="text" placeholder="Юу хийсэн бэ? (жишээ: уртасгуурыг шинээр сольсон)" data-fx="${esc(x.id)}">${x.status==="open"?`<button data-st="doing" data-id="${esc(x.id)}">Хүлээж авлаа</button>`:""}<button class="go" data-st="done" data-id="${esc(x.id)}">Шийдсэн</button></div>`:""}
   </div>`}).join("")||`<div class="card" style="text-align:center;color:var(--mut)">${S2.f==="done"?"Шийдсэн асуудал алга.":"✓ Шийдээгүй асуудал байхгүй байна."}</div>`;
@@ -538,13 +562,15 @@ $("miss").onclick=e=>{const c=e.target.closest(".chip");if(c){S.date=today;S.dep
 $("allOk").onclick=()=>{S.ans=Array(8).fill(true);S.dirty=true;renderFill()};
 $("save").onclick=async()=>{
   const k=key(S.date,S.dept,S.shift),old=checks[k],now=Date.now();
-  const doc={date:S.date,dept:S.dept,shift:S.shift,items:S.ans.map(Boolean),note:S.ans.includes(false)?$("fNote").value.trim().slice(0,1000):"",by:me||"",byName:myName,at:now,created:old?old.created||old.at:now};
+  const bad=S.ans.includes(false),ph=bad?S.photos.slice(0,3):[];
+  const doc={date:S.date,dept:S.dept,shift:S.shift,items:S.ans.map(Boolean),photos:ph.length,note:bad?$("fNote").value.trim().slice(0,1000):"",by:me||"",byName:myName,at:now,created:old?old.created||old.at:now};
   $("save").disabled=true;
-  try{await db.collection("checks").doc(k).set(doc);S.dirty=false;
+  try{if(S.photosDirty||(old&&old.photos&&!ph.length)){if(ph.length)await db.doc("photos/"+k).set({imgs:ph,by:me,at:now});else await db.doc("photos/"+k).set({imgs:[],by:me,at:now})}
+    await db.collection("checks").doc(k).set(doc);S.dirty=false;S.photosDirty=false;
     const sent=new Set(),newIds=[];
     for(let i=0;i<8;i++){const id=`${k}_${i}`,ex=issues.find(x=>x.id===id);
-      if(!doc.items[i]&&!ex){await db.collection("issues").doc(id).set({iid:id,date:S.date,dept:S.dept,shift:S.shift,item:i,unit:ITEM_UNIT[i],note:doc.note,status:"open",by:me||"",byName:myName,at:now,updAt:now,updBy:"",updByName:"",fix:""});sent.add(UNIT_SHORT[ITEM_UNIT[i]]);newIds.push(id)}
-      else if(!doc.items[i]&&ex&&ex.note!==doc.note){await db.collection("issues").doc(id).set({...strip(ex),note:doc.note})}
+      if(!doc.items[i]&&!ex){await db.collection("issues").doc(id).set({iid:id,date:S.date,dept:S.dept,shift:S.shift,item:i,unit:ITEM_UNIT[i],note:doc.note,status:"open",pkey:k,photos:ph.length,by:me||"",byName:myName,at:now,updAt:now,updBy:"",updByName:"",fix:""});sent.add(UNIT_SHORT[ITEM_UNIT[i]]);newIds.push(id)}
+      else if(!doc.items[i]&&ex&&(ex.note!==doc.note||(ex.photos||0)!==ph.length)){await db.collection("issues").doc(id).set({...strip(ex),note:doc.note,pkey:k,photos:ph.length})}
       else if(doc.items[i]&&ex&&ex.status!=="done"){await db.collection("issues").doc(id).set({...strip(ex),status:"done",fix:ex.fix||"Дахин шалгахад хэвийн болсон",updAt:now,updBy:me||"",updByName:myName})}}
     notify("new",newIds);
     toast(sent.size?`Хадгаллаа · асуудал илгээгдлээ: ${[...sent].join(", ")}`:`${dName(S.dept)} · ${SH[S.shift]} хадгалагдлаа`)}catch(e){toast("Хадгалж чадсангүй. Интернэт эсвэл эрхээ шалгана уу.");renderFill()}
@@ -552,6 +578,14 @@ $("save").onclick=async()=>{
 $("wAll").onclick=e=>{const t=e.target.closest("td[data-d]");if(!t)return;S.date=t.dataset.d;S.dept=t.dataset.p;S.shift=t.dataset.s;S.view="fill";subWeek();loadForm();render();scrollTo(0,0)};
 $("uf").onclick=e=>{const b=e.target.closest("button");if(!b)return;S2.unit=b.dataset.u;try{history.replaceState(null,"",location.pathname+"#zasvar"+(S2.unit==="all"?"":"-"+S2.unit))}catch(_){}renderFix()};
 $("sf").onclick=e=>{const b=e.target.closest("button");if(!b)return;S2.f=b.dataset.f;renderFix()};
+$("phIn").onchange=async e=>{const f=[...e.target.files];e.target.value="";for(const x of f){if(S.photos.length>=3)break;try{S.photos.push(await shrink(x));S.photosDirty=true;S.dirty=true}catch(_){toast("Зургийг уншиж чадсангүй")}}renderPh()};
+$("phList").onclick=e=>{const r=e.target.dataset.rm,b=e.target.dataset.big;if(r!==undefined){S.photos.splice(+r,1);S.photosDirty=true;S.dirty=true;renderPh()}else if(b!==undefined)lightbox(S.photos[+b])};
+$("lb").onclick=e=>{if(e.target.id!=="lbImg"){$("lb").hidden=true;$("lbImg").src=""}};
+addEventListener("keydown",e=>{if(e.key==="Escape")$("lb").hidden=true});
+$("iss").addEventListener("click",async e=>{const b=e.target.closest("button[data-pk]");if(!b)return;b.disabled=true;const a=await loadPhotos(b.dataset.pk);b.disabled=false;
+  if(!a.length){toast("Зураг олдсонгүй");return}
+  const box=document.createElement("div");box.className="phl";box.style.marginTop="6px";box.innerHTML=a.map((u,i)=>`<div class="pht"><img src="${u}" data-u="${i}" alt="Зураг ${i+1}"></div>`).join("");
+  box.onclick=ev=>{const i=ev.target.dataset.u;if(i!==undefined)lightbox(a[+i])};b.replaceWith(box)});
 $("iss").onclick=e=>{const b=e.target.closest("button[data-st]");if(!b)return;b.disabled=true;setIssue(b.dataset.id,b.dataset.st)};
 addEventListener("hashchange",()=>{routeHash();render()});
 $("wDept").onchange=e=>{S.wDept=e.target.value;renderWeek()};
