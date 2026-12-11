@@ -57,6 +57,14 @@ service cloud.firestore {
       allow delete: if admin() || resource.data.by == request.auth.uid;
     }
 
+    // Танилцсан бүртгэл: ажилтан зөвхөн өөрийн нэрээр үүсгэнэ, засварлах боломжгүй
+    match /acks/{id} {
+      allow read: if member();
+      allow create: if member() && request.resource.data.uid == request.auth.uid;
+      allow update: if false;
+      allow delete: if admin();
+    }
+
     match /issues/{id} {
       allow read: if member();
       allow create: if member() && request.resource.data.by == request.auth.uid;

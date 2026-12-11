@@ -70,6 +70,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--yel);outline-offset
   </div>
   <div class="wrap"><nav class="tabs" role="tablist" id="tabs" hidden>
     <button role="tab" data-v="fill" aria-selected="true">Бөглөх</button>
+    <button role="tab" data-v="me" aria-selected="false">Танилцах <span class="bdg" id="meBdg" hidden></span></button>
     <button role="tab" data-v="week" aria-selected="false">Долоо хоног</button>
     <button role="tab" data-v="report" aria-selected="false">Асуудал, тайлан</button>
     <button role="tab" data-v="fix" aria-selected="false">Засвар <span class="bdg" id="fixBdg" hidden></span></button>
@@ -176,6 +177,14 @@ select,input[type=date],input[type=text],textarea{width:100%;min-height:44px;pad
 .mgrid h4{margin:0 0 8px;font:700 14px Montserrat;display:flex;gap:8px;align-items:center}
 .cnt{background:var(--badb);color:var(--bad);border-radius:999px;padding:1px 10px;font-size:13px}
 .cnt.z{background:var(--okb);color:var(--ok)}
+.sb{display:grid;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.sbh,.sbr{display:grid;grid-template-columns:minmax(0,1fr) 88px 88px;align-items:center;gap:6px;padding:6px 12px}
+.sbh{background:var(--blue2);font-size:13px;font-weight:600;color:var(--mut)}.sbh span:not(:first-child){text-align:center}
+.sbr{border-top:1px solid var(--line);min-height:44px}.sbn{font-size:15px}
+.mk{justify-self:center;min-width:64px;min-height:34px;border-radius:999px;border:0;font-weight:800;font-size:15px;display:inline-flex;gap:4px;align-items:center;justify-content:center}
+.mk small{font-weight:600;font-size:11px}
+.mk.ok{background:var(--okb);color:var(--ok)}.mk.no{background:var(--badb);color:var(--bad);cursor:pointer}.mk.wait{color:var(--mut)}
+@media(max-width:480px){.sbh,.sbr{grid-template-columns:minmax(0,1fr) 70px 70px;padding:6px 8px}.mk{min-width:56px}.mk small{display:none}}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px;min-height:36px}
 .chip:hover{border-color:var(--blue)}
@@ -203,7 +212,7 @@ select,input[type=date],input[type=text],textarea{width:100%;min-height:44px;pad
         <label class="phb" id="phAdd"><input type="file" accept="image/*" capture="environment" id="phIn" hidden>📷 Зураг нэмэх <small>(3 хүртэл)</small></label>
       </div>
     </div>
-    <div class="dbx" id="dBox" hidden></div>
+    <label class="dbx" id="dBox" hidden style="cursor:pointer;justify-content:flex-start"><input type="checkbox" id="fBrief" style="width:24px;height:24px;flex:none"><span><b>Өрөөг шалгаж, өдөр тутмын зааварчилгаа өгсөн</b><span class="m" style="display:block">Ахлагч өрөөний ажилтнуудад өнөөдрийн ХАБЭА-ын сануулгыг өгснөө баталгаажуулна (3.2.8).</span></span></label>
     <div class="acts">
       <button class="btn ghost" id="allOk">Бүгд хэвийн</button>
       <button class="btn" id="save" disabled>Хадгалах</button>
@@ -307,6 +316,23 @@ h3{font-size:17px;margin:26px 0 10px}
 .st-bad{color:var(--bad);font-weight:700}.st-soon{color:#a77600;font-weight:700}.st-ok{color:var(--ok);font-weight:700}
 .hint{font-size:13px;color:var(--mut);margin:4px 0 0}
 </style>
+<style>
+.ck{display:grid;gap:2px;margin:10px 0}
+.ck label{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px;cursor:pointer;font-size:16px}
+.ck label:hover{background:var(--blue2)}
+.ck input{width:22px;height:22px;flex:none;margin-top:1px}
+.ck label.on{background:var(--okb)}
+.dn{display:flex;gap:12px;align-items:center;background:var(--okb);color:var(--ok);border-radius:12px;padding:12px 16px;font-weight:600}
+.mh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.mh h2{font-size:20px}
+</style>
+  <section id="v-me" hidden>
+    <div class="card" id="meOn"></div>
+    <div class="card" id="meSp" style="margin-top:14px" hidden></div>
+    <h3>Миний танилцсан бүртгэл</h3>
+    <div class="card scroll"><table class="stack" id="meHist"></table></div>
+  </section>
+
   <section id="v-brief" hidden>
     <div class="wk-head"><h2>ХАБЭА зааварчилгаа</h2></div>
     <div class="bseg" id="bSeg">
@@ -314,6 +340,7 @@ h3{font-size:17px;margin:26px 0 10px}
       <button data-b="new" aria-pressed="false">Зааварчилгаа бүртгэх</button>
       <button data-b="list" aria-pressed="false">Бүртгэл</button>
       <button data-b="due" aria-pressed="false">Хугацаа, сануулга</button>
+      <button data-b="acks" aria-pressed="false">Танилцсан бүртгэл</button>
     </div>
     <div id="bMine" class="iss"></div>
     <div id="bNew" class="card" hidden>
@@ -337,6 +364,17 @@ h3{font-size:17px;margin:26px 0 10px}
     <div id="bList" hidden>
       <div class="uf" id="bFilt"></div>
       <div class="iss" id="bItems"></div>
+    </div>
+    <div id="bAcks" hidden>
+      <div class="sum" id="aSum"></div>
+      <div class="row" style="margin-bottom:12px">
+        <label class="fld" style="max-width:200px"><span>Сар</span><input type="month" id="aMon"></label>
+        <label class="fld" style="max-width:260px"><span>Төрөл</span><select id="aKind"></select></label>
+        <button class="btn ghost" id="aCopy">Excel-д хуулах</button>
+      </div>
+      <div class="card scroll"><table class="stack" id="aTab"></table></div>
+      <h3>Өнөөдөр танилцаагүй онцгой албан тушаалтан</h3><div id="aMiss"></div>
+      <h3>Журамтай танилцаагүй ажилтан</h3><div id="aOnb"></div>
     </div>
     <div id="bDue" hidden>
       <div class="sum" id="bSum"></div>
@@ -400,6 +438,9 @@ h3{font-size:17px;margin:26px 0 10px}
     <h2 style="font-size:22px;margin-bottom:6px">Хэрэглэгчид</h2>
     <p style="color:var(--mut);margin:0 0 12px;font-size:15px">Шинээр бүртгүүлсэн хүнийг зөвшөөрсний дараа л апп ашиглана.</p>
     <div id="uList" class="iss" style="margin-bottom:28px"></div>
+    <h2 style="font-size:22px;margin-bottom:6px">Журмын холбоос</h2>
+    <p style="color:var(--mut);margin:0 0 10px;font-size:15px">Шинэ ажилтан танилцах НХОГ-ын журмын файлын холбоос (Google Drive г.м., https://-ээр эхэлнэ).</p>
+    <div class="row" style="margin-bottom:28px"><label class="fld"><span>Холбоос</span><input type="text" id="rUrl" placeholder="https://drive.google.com/..."></label><button class="btn" id="rSave">Хадгалах</button></div>
     <h2 style="font-size:22px;margin-bottom:6px">Хэлтсүүд</h2>
     <p style="color:var(--mut);margin:0 0 14px;font-size:15px">Энд нэмсэн хэлтэс бүх ахлагчийн жагсаалтад гарна. Шалгах 8 зүйл цаасан хуудастай адил.</p>
     <ul id="dList" class="items"></ul>
@@ -508,7 +549,7 @@ function lightbox(u){$("lbImg").src=u;$("lb").hidden=false}
 async function loadPhotos(k){try{const s=await db.doc("photos/"+k).get();const a=s.exists?(s.data().imgs||[]):[];return a.filter(u=>typeof u==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u)).slice(0,3)}catch(e){return []}}
 function loadForm(){
   const c=checks[key(S.date,S.dept,S.shift)];
-  S.dirty=false;S.photos=[];S.photosDirty=false;const pk=key(S.date,S.dept,S.shift);if(c&&c.photos&&db)loadPhotos(pk).then(a=>{if(!S.photosDirty&&key(S.date,S.dept,S.shift)===pk){S.photos=a;renderPh()}});if($("phList"))renderPh();S.ans=c?[...c.items]:Array(8).fill(null);S.note=c?c.note||"":"";$("fNote").value=S.note;
+  S.dirty=false;S.photos=[];S.photosDirty=false;const pk=key(S.date,S.dept,S.shift);if(c&&c.photos&&db)loadPhotos(pk).then(a=>{if(!S.photosDirty&&key(S.date,S.dept,S.shift)===pk){S.photos=a;renderPh()}});if($("phList"))renderPh();S.brief=!!(c&&c.briefed);S.ans=c?[...c.items]:Array(8).fill(null);S.note=c?c.note||"":"";$("fNote").value=S.note;
 }
 
 function missingToday(){
@@ -517,9 +558,15 @@ function missingToday(){
 function renderMiss(){
   const el=$("miss"),wkend=[0,6].includes(new Date().getDay());
   if(!depts.length||wkend){el.hidden=true;return}el.hidden=false;
-  const m=missingToday(),h=new Date().getHours();
-  const col=(s,lab)=>`<div><h4>${lab}<span class="cnt ${m[s].length?"":"z"}">${m[s].length?m[s].length+" бөглөөгүй":"бүгд бөглөсөн"}</span></h4>${m[s].length?`<div class="chips">${m[s].map(d=>`<button class="chip" data-p="${esc(d.id)}" data-s="${s}">${esc(d.name)}</button>`).join("")}</div>`:`<div class="done">✓ Бүх хэлтэс шалгасан</div>`}</div>`;
-  el.innerHTML=`<div class="hd"><h2>Өнөөдөр бөглөөгүй хэлтэс · ${esc(md(today))}</h2><button class="btn ghost" id="cpMiss" style="min-height:40px">Сануулга хуулах</button></div><div class="mgrid">${col("am","Өглөө (09:30 хүртэл)")}${h>=12?col("pm","Орой (гарахаас өмнө)"):`<div><h4>Орой</h4><div style="font-size:14px;color:var(--mut)">Оройн шалгалт ажлын төгсгөлд нээгдэнэ</div></div>`}</div>`;
+  const h=new Date().getHours(),m=missingToday(),n=depts.length;
+  const mark=(d,s)=>{const c=checks[key(today,d.id,s)];
+    if(c)return `<button class="mk ok" data-p="${esc(d.id)}" data-s="${s}" title="${SH[s]}: ${esc(who(c.by))} ${esc(hm(c.at))}">✓<small>${esc(hm(c.at))}</small></button>`;
+    if(s==="pm"&&h<12)return `<span class="mk wait" title="Оройн шалгалт ажлын төгсгөлд">–</span>`;
+    return `<button class="mk no" data-p="${esc(d.id)}" data-s="${s}" title="${SH[s]}: шалгаагүй — дарж бөглөнө">✗</button>`};
+  el.innerHTML=`<div class="hd"><h2>Өнөөдрийн шалгалт · ${esc(md(today))}</h2><button class="btn ghost" id="cpMiss" style="min-height:40px">Сануулга хуулах</button></div>
+  <div class="sb"><div class="sbh"><span>Өрөө / хэлтэс</span><span>Өглөө <b>${n-m.am.length}/${n}</b></span><span>Орой <b>${h<12?"–":(n-m.pm.length)+"/"+n}</b></span></div>
+  ${depts.map(d=>`<div class="sbr"><span class="sbn">${esc(d.name)}</span>${mark(d,"am")}${mark(d,"pm")}</div>`).join("")}</div>
+  <div class="hint">✓ шалгасан (цаг) · ✗ шалгаагүй, дарж бөглөнө · – оройн шалгалт хараахан эхлээгүй</div>`;
 }
 function renderFill(){
   renderDailyBox();
@@ -536,7 +583,7 @@ function renderFill(){
   $("fProg").innerHTML=S.ans.map(a=>`<i class="${a===true?"y":a===false?"n":""}"></i>`).join("");
   $("fItems").innerHTML=ITEMS.map((t,i)=>`<li class="it ${S.ans[i]===true?"y":S.ans[i]===false?"n":""}"><span class="num">${i+1}</span><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[i]}</svg></span><span class="t">${esc(t)}<small class="tp">${esc(TIPS[i])}</small></span><span class="ch"><button class="y" data-i="${i}" data-a="1" aria-pressed="${S.ans[i]===true}">Хэвийн</button><button class="n" data-i="${i}" data-a="0" aria-pressed="${S.ans[i]===false}">Асуудалтай</button></span></li>`).join("");
   const bad=S.ans.includes(false);$("noteBox").hidden=!bad;
-  $("save").disabled=!db||!S.dept||n<8||(bad&&!$("fNote").value.trim());
+  $("save").disabled=!db||!S.dept||n<8||(bad&&!$("fNote").value.trim())||(S.shift==="am"&&!S.brief);
   $("save").textContent=c?"Шинэчлэх":"Хадгалах";
 }
 
@@ -565,6 +612,82 @@ function renderReport(){
   $("rTab").innerHTML=`<thead><tr><th>Огноо</th><th>Ээлж</th><th>Хэлтэс</th><th>Асуудалтай зүйл</th><th>Тайлбар</th><th>Шалгасан</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${esc(md(r.day))}</td><td>${SH[r.s]}</td><td>${esc(r.d.name)}</td><td style="text-align:left">${r.c.items.map((v,i)=>v?"":esc(ITEMS[i])).filter(Boolean).join("; ")}</td><td style="text-align:left">${esc(r.c.note)}</td><td>${esc(who(r.c.by))}</td></tr>`).join("")||`<tr><td colspan="6">Энэ долоо хоногт асуудал бүртгэгдээгүй байна.</td></tr>`}</tbody>`;
 }
 
+// ===== Танилцах: шинэ ажилтны журам + онцгой албан тушаалтны өдөр тутмын зааварчилгаа =====
+let acks=[],rulesUrl="",S4={chk:{},kind:"all",mon:today.slice(0,7)};
+const ONBOARD={n:"Анх ажилд орсон ажилтны танилцах",items:[
+ "НХОГ-ын Хөдөлмөрийн дотоод журамтай танилцсан.",
+ "НХОГ-ын ХАБЭА-ын журам, зааварчилгааны төрлүүдтэй (3.2.8) танилцсан.",
+ "Галын аюулгүй байдал: гарц, гал унтраагуур, цугларах цэгийг мэдэж авсан.",
+ "Нүүлгэн шилжүүлэлтийн дарааллыг мэдсэн, галын үед лифт ашиглахгүй.",
+ "Цахилгааны аюулгүй байдлын дүрэмтэй танилцсан.",
+ "Компьютертэй ажиллах эрүүл ахуйн зөвлөмжтэй танилцсан.",
+ "Осол гарвал авах арга хэмжээ, яаралтай дугаар (101, 102, 103)-ыг мэдсэн.",
+ "Өглөө, орой ХАБЭА шалгах хуудас бөглөх журамтай танилцсан."]};
+const SPECIAL={
+ narav:{n:"Нярав",items:[
+  "Агуулахын гарц, тавиур хоорондын зам чөлөөтэй эсэхийг шалгасан.",
+  "Тавиур даац хэтрээгүй, унахад бэлэн бараа байхгүй.",
+  "Хүнд ачааг ганцаараа өргөхгүй, тэрэгч эсвэл хамт ажиллагчийн тусламж авна.",
+  "Өндөрт зөвхөн тогтвортой шатаар гарна, сандал, хайрцаг дээр зогсохгүй.",
+  "Гал унтраагуур байрандаа, агуулахад тамхи татахгүй.",
+  "Ажлын бээлий, халтирдаггүй гутлаа өмссөн.",
+  "Ажил дуусахад гэрэл, цахилгаан хэрэгслийг унтрааж, агуулахыг цоожилно."]},
+ arkhiv:{n:"Архивын эрхлэгч",items:[
+  "Архивын өрөөний гарц, тавиур хоорондын зам чөлөөтэй.",
+  "Тавиур тогтвортой, хайрцаг унахад бэлэн байрлаагүй.",
+  "Дээд тавиураас зөвхөн тогтвортой шатаар баримт авна.",
+  "Тоостой, хөгцтэй баримттай ажиллахдаа амны хаалт, бээлий хэрэглэнэ.",
+  "Цаасны ойролцоо халаагуур, задгай гал байхгүй, тамхи татахгүй.",
+  "Гал унтраагуур байрандаа байгааг шалгасан.",
+  "Хүнд хайрцгийг ганцаараа өргөхгүй.",
+  "Ажил дуусахад гэрэл, цахилгааныг унтрааж, өрөөг цоожилно."]},
+ jolooch:{n:"Жолооч",items:[
+  "Тоормос, гэрэл, дугуй, тос, хөргөгч шингэнийг шалгасан.",
+  "Гал унтраагуур, анхны тусламжийн хайрцаг, ослын тэмдэг машинд байгаа.",
+  "Бие сайн, согтууруулах ундаа хэрэглээгүй, хангалттай амарсан.",
+  "Өнөөдрийн замын нөхцөлийг (мөс, цас, бүдэг харагдац) мэдэж, хурдаа тохируулна.",
+  "Хамгаалах бүс зүүнэ, жолоо барихдаа утас ашиглахгүй.",
+  "Ачаа, зорчигчийг аюулгүй байрлуулна."]}};
+const AK=k=>k==="onboard"?ONBOARD:SPECIAL[k];
+const myProf=()=>users.find(u=>u.uid===me)||{};
+const ackId=(uid,date,kind)=>`${uid}_${kind==="onboard"?"once":date}_${kind}`;
+const myOnb=()=>acks.find(a=>a.uid===me&&a.kind==="onboard");
+const mySp=()=>{const j=myProf().job;return j&&SPECIAL[j]?acks.find(a=>a.uid===me&&a.kind===j&&a.date===today):null};
+const meTodo=()=>(myOnb()?0:1)+((myProf().job&&SPECIAL[myProf().job]&&!mySp())?1:0);
+const ymdhm=t=>{const d=new Date(t);return `${ymd(d)} ${hm(t)}`};
+function ckList(kind){const t=AK(kind),c=S4.chk[kind]||(S4.chk[kind]=t.items.map(()=>false));
+  return `<div class="ck" data-k="${kind}">${t.items.map((x,i)=>`<label class="${c[i]?"on":""}"><input type="checkbox" data-i="${i}" ${c[i]?"checked":""}> <span>${i+1}. ${esc(x)}</span></label>`).join("")}</div>
+  <div class="acts"><button class="btn" data-save="${kind}" ${c.every(Boolean)?"":"disabled"}>${kind==="onboard"?"Танилцав":"Танилцаж, хадгалах"}</button><span style="font-size:14px;color:var(--mut)">${c.filter(Boolean).length}/${c.length} уншиж тэмдэглэсэн</span></div>`}
+function renderMe(){
+  const o=myOnb();
+  $("meOn").innerHTML=`<div class="mh"><h2>НХОГ-ын журам, ХАБЭА-ын зааварчилгаа</h2><span class="tpill">Анх ажилд орсон ажилтан</span></div>`+(o?
+    `<div class="dn" style="margin-top:10px">✓ Та ${esc(ymdhm(o.at))}-д танилцсан</div>`:
+    `<p style="margin:6px 0 0">Ажилд шинээр орсон бол доорх зүйл бүрийг уншиж, тэмдэглээд <b>«Танилцав»</b> дарна уу.${rulesUrl?` Журмын эх хувь: <a href="${esc(rulesUrl)}" target="_blank" rel="noopener">энд дарж нээнэ</a>.`:""} Дэлгэрэнгүйг «ХАБЭА заавар» табаас үзнэ.</p>`+ckList("onboard"));
+  const j=myProf().job,sp=$("meSp");
+  if(j&&SPECIAL[j]){sp.hidden=false;const d=mySp();
+    sp.innerHTML=`<div class="mh"><h2>Өдөр тутмын онцгой зааварчилгаа · ${esc(SPECIAL[j].n)}</h2><span class="tpill">${esc(today)}</span></div>`+(d?
+      `<div class="dn" style="margin-top:10px">✓ Өнөөдөр ${esc(hm(d.at))}-д танилцаж хадгалсан</div>`:
+      `<p style="margin:6px 0 0">Ажил эхлэхийн өмнө зүйл бүрийг уншиж, шалгаад тэмдэглэнэ.</p>`+ckList(j))}
+  else sp.hidden=true;
+  const mine=acks.filter(a=>a.uid===me).sort((a,b)=>b.at-a.at);
+  $("meHist").innerHTML=`<thead><tr><th>Огноо, цаг</th><th>Зааварчилгаа</th><th>Зүйл</th></tr></thead><tbody>${mine.map(a=>`<tr><td>${esc(ymdhm(a.at))}</td><td style="text-align:left">${esc((AK(a.kind)||{n:a.kind}).n)}</td><td>${(a.items||[]).length}</td></tr>`).join("")||'<tr><td colspan="3">Бүртгэл алга</td></tr>'}</tbody>`;
+}
+function acksFiltered(){return acks.filter(a=>(S4.kind==="all"||a.kind===S4.kind)&&(a.kind==="onboard"||String(a.date).startsWith(S4.mon))).sort((a,b)=>b.at-a.at)}
+function renderAcks(){
+  if(!$("aKind").options.length)$("aKind").innerHTML=[["all","Бүгд"],["onboard",ONBOARD.n],...Object.entries(SPECIAL).map(([k,v])=>[k,v.n])].map(([k,l])=>`<option value="${k}">${l}</option>`).join("");
+  $("aKind").value=S4.kind;$("aMon").value=S4.mon;
+  const rs=acksFiltered(),st=staff(),spec=st.filter(u=>u.job&&SPECIAL[u.job]),miss=spec.filter(u=>!acks.some(a=>a.uid===u.uid&&a.kind===u.job&&a.date===today)),noOn=st.filter(u=>!acks.some(a=>a.uid===u.uid&&a.kind==="onboard"));
+  $("aSum").innerHTML=`<div><b>${rs.length}</b><span>Сонгосон сарын бүртгэл</span></div><div><b style="color:${miss.length?"var(--bad)":"var(--ok)"}">${miss.length}/${spec.length}</b><span>Онцгой: өнөөдөр танилцаагүй</span></div><div><b style="color:${noOn.length?"var(--bad)":"var(--ok)"}">${noOn.length}</b><span>Журамтай танилцаагүй</span></div>`;
+  $("aTab").innerHTML=`<thead><tr><th>Огноо, цаг</th><th>Ажилтан</th><th>Зааварчилгаа</th><th>Тэмдэглэсэн зүйл</th></tr></thead><tbody>${rs.map(a=>`<tr><td>${esc(ymdhm(a.at))}</td><td style="text-align:left">${esc(a.name||uName(a.uid))}</td><td style="text-align:left">${esc((AK(a.kind)||{n:a.kind}).n)}</td><td>${(a.items||[]).length}</td></tr>`).join("")||'<tr><td colspan="4">Бүртгэл алга</td></tr>'}</tbody>`;
+  const pills=l=>l.length?`<div class="ack">${l.map(u=>`<span>${esc(u.name||"")}${u.job&&SPECIAL[u.job]?" · "+esc(SPECIAL[u.job].n):""}</span>`).join("")}</div>`:'<div class="done">✓ Бүгд танилцсан</div>';
+  $("aMiss").innerHTML=spec.length?pills(miss):'<div class="hint">Тохиргоо → Хэрэглэгчид хэсэгт нярав, архивын эрхлэгч, жолоочийг «Онцгой зааварчилгаа»-тай гэж тэмдэглэнэ.</div>';
+  $("aOnb").innerHTML=pills(noOn);
+}
+async function saveAck(kind){
+  const t=AK(kind),now=Date.now(),id=ackId(me,today,kind);
+  if(acks.some(a=>a.id===id)){toast("Аль хэдийн бүртгэгдсэн");return}
+  try{await db.doc("acks/"+id).set({uid:me,name:myName,kind,date:today,at:now,items:t.items.slice(),job:myProf().job||""});S4.chk[kind]=null;toast("Танилцсан бүртгэл үүслээ")}catch(x){toast("Хадгалж чадсангүй");renderMe()}
+}
 let users=[],briefs=[],S3={sub:"mine",filt:"all",pick:new Set(),type:"repeat",formReady:false};
 const BT={
  initial:{n:"Анхан шатны",freq:"1",who:"Ахлах мэргэжилтэн",to:"Шинээр ажилд орсон ажилтан",note:"Ойлгомжтой тодорхой байх"},
@@ -578,10 +701,7 @@ const myPending=()=>briefs.filter(b=>(b.recips||[]).includes(me)&&!(b.acks||{})[
 function renderGuideTab(){$("gTab").innerHTML=Object.values(BT).map((t,i)=>`<tr><td>${i+1}</td><td><b>${t.n}</b></td><td>${t.freq}</td><td>${t.who}</td><td>${t.to}</td><td>${t.note}</td></tr>`).join("")}
 function renderDailyBox(){
   const el=$("dBox");if(S.shift!=="am"||!depts.length){el.hidden=true;return}el.hidden=false;
-  const td=briefs.filter(b=>b.type==="daily"&&b.date===S.date&&b.dept===S.dept);
-  if(td.length){const b=td[0],n=(b.recips||[]).length,a=Object.keys(b.acks||{}).filter(k=>(b.recips||[]).includes(k)).length,ex=(b.extra||[]).length;
-    el.className="dbx ok";el.innerHTML=`<div><b>✓ Өдөр тутмын зааварчилгаа өгсөн</b><div class="m">${esc(b.topic)} · ${esc(b.byName||"")} · ${n?`${a}/${n} танилцсан`:""}${ex?` · бүртгэлгүй ${ex} хүн`:""}</div></div><button class="btn ghost" data-go="list">Харах</button>`}
-  else{el.className="dbx";el.innerHTML=`<div><b>Өдөр тутмын зааварчилгаа</b><div class="m">Жолооч, үйлчлэгч, нярав нарт ажил эхлэхийн өмнө бичгээр өгнө (3.2.8). Өнөөдөр бүртгэгдээгүй байна.</div></div><button class="btn" data-go="daily">Бүртгэх</button>`}
+  $("fBrief").checked=!!S.brief;el.className="dbx"+(S.brief?" ok":"");
 }
 function setupForm(type,dept){
   S3.type=type||S3.type;$("bType").innerHTML=Object.entries(BT).map(([k,t])=>`<option value="${k}">${t.n}</option>`).join("");$("bType").value=S3.type;
@@ -609,7 +729,7 @@ function dueRows(){const now=Date.now();return staff().map(u=>{
 const dstr=t=>t?ymd(new Date(t)):"—";
 function renderBrief(){
   for(const b of $("bSeg").children)b.setAttribute("aria-pressed",b.dataset.b===S3.sub);
-  $("bMine").hidden=S3.sub!=="mine";$("bNew").hidden=S3.sub!=="new";$("bList").hidden=S3.sub!=="list";$("bDue").hidden=S3.sub!=="due";
+  $("bMine").hidden=S3.sub!=="mine";$("bNew").hidden=S3.sub!=="new";$("bList").hidden=S3.sub!=="list";$("bDue").hidden=S3.sub!=="due";$("bAcks").hidden=S3.sub!=="acks";if(S3.sub==="acks"){renderAcks();return}
   if(S3.sub==="mine"){const p=myPending();$("bMine").innerHTML=p.map(b=>bCard(b,true)).join("")||'<div class="card" style="text-align:center;color:var(--mut)">✓ Танилцах шинэ зааварчилгаа алга</div>'}
   else if(S3.sub==="new"){if(!S3.formReady)setupForm();else renderPick()}
   else if(S3.sub==="list"){$("bFilt").innerHTML=[["all","Бүгд"],...Object.entries(BT).map(([k,t])=>[k,t.n])].map(([k,l])=>`<button data-f="${k}" aria-pressed="${S3.filt===k}">${l}</button>`).join("");
@@ -625,6 +745,7 @@ function renderSet(){
   const us=[...users].sort((a,b)=>(a.role==="pending"?0:1)-(b.role==="pending"?0:1)||(b.at||0)-(a.at||0));
   $("uList").innerHTML=us.map(x=>`<div class="is ${x.role==="pending"?"":"done"}" style="opacity:1;border-left-color:${x.role==="pending"?"var(--yel)":x.role==="blocked"?"var(--bad)":"var(--ok)"}">
     <div class="h"><span>${esc(x.name||"")} <span class="m" style="font-weight:400">${esc(x.email||"")}</span></span><span class="pill ${x.role==="pending"?"doing":x.role==="blocked"?"open":"done"}">${RL[x.role]||esc(x.role)}</span></div>
+    <div class="a"><label style="display:flex;gap:8px;align-items:center;font-size:14px">Онцгой зааварчилгаа: <select data-job="${esc(x.uid)}" style="min-height:36px;width:auto">${[["","— Байхгүй —"],...Object.entries(SPECIAL).map(([k,v])=>[k,v.n])].map(([k,l])=>`<option value="${k}" ${(x.job||"")===k?"selected":""}>${l}</option>`).join("")}</select></label></div>
     ${x.uid===me?"":`<div class="a">${x.role!=="head"?`<button class="go" data-ur="head" data-uid="${esc(x.uid)}">Зөвшөөрөх</button>`:""}${x.role!=="admin"&&x.role!=="pending"?`<button data-ur="admin" data-uid="${esc(x.uid)}">Админ болгох</button>`:""}${x.role!=="blocked"?`<button data-ur="blocked" data-uid="${esc(x.uid)}">Хаах</button>`:""}</div>`}
   </div>`).join("")||'<div class="m">Хэрэглэгч алга</div>';
   $("dList").innerHTML=depts.map((d,i)=>`<li class="it" style="grid-template-columns:34px minmax(0,1fr) auto"><span class="num" style="grid-column:1">${i+1}</span><input type="text" data-r="${esc(d.id)}" value="${esc(d.name)}" aria-label="Хэлтсийн нэр"><span class="ch"><button data-x="${esc(d.id)}">Устгах</button></span></li>`).join("");
@@ -653,24 +774,29 @@ async function setIssue(id,st){
   try{await db.collection("issues").doc(id).set({...strip(x),status:st,fix,updAt:Date.now(),updBy:me||"",updByName:myName});toast(st==="done"?"Шийдсэн гэж тэмдэглэлээ":"Хүлээж авлаа");notify(st,[id])}catch(e){toast("Хадгалж чадсангүй")}
 }
 function routeHash(){
-  const h=(location.hash||"").slice(1),m={bogluh:"fill",doloo:"week",tailan:"report",zasvar:"fix",zaavar:"guide",zaavarchilgaa:"brief"};
+  const h=(location.hash||"").slice(1),m={bogluh:"fill",doloo:"week",tailan:"report",zasvar:"fix",zaavar:"guide",zaavarchilgaa:"brief",tanilcah:"me"};
   if(h.startsWith("zasvar")){S.view="fix";const u=h.slice(7);S2.unit=UNITS[u]?u:"all"}else if(m[h])S.view=m[h];
 }
 function render(){
   for(const b of $("tabs").children)b.setAttribute("aria-selected",b.dataset.v===S.view);
-  for(const v of["fill","week","report","fix","brief","guide","set"])$("v-"+v).hidden=v!==S.view;
+  for(const v of["fill","me","week","report","fix","brief","guide","set"])$("v-"+v).hidden=v!==S.view;
   if(!depts.some(d=>d.id===S.dept))S.dept=(depts[0]&&depts[0].id)||"";
-  if(S.view==="fill")renderFill();else if(S.view==="week")renderWeek();else if(S.view==="report")renderReport();else if(S.view==="set")renderSet();else if(S.view==="fix")renderFix();else if(S.view==="brief")renderBrief();else if(S.view==="guide")renderGuideTab();
+  if(S.view==="fill")renderFill();else if(S.view==="week")renderWeek();else if(S.view==="report")renderReport();else if(S.view==="set")renderSet();else if(S.view==="fix")renderFix();else if(S.view==="brief")renderBrief();else if(S.view==="me")renderMe();else if(S.view==="guide")renderGuideTab();
+  const td=meTodo();$("meBdg").hidden=!td;$("meBdg").textContent=td;
   const mp=myPending().length;$("brBdg").hidden=!mp;$("brBdg").textContent=mp;$("brBdg2").hidden=!mp;$("brBdg2").textContent=mp;
   const open=issues.filter(x=>x.status!=="done").length;$("fixBdg").hidden=!open;$("fixBdg").textContent=open;
 }
 
 async function saveDepts(list){
-  try{await db.doc("config/main").set({depts:list});toast("Хадгаллаа")}catch(e){toast("Хадгалж чадсангүй: зөвхөн админ өөрчилнө")}
+  try{await db.doc("config/main").set({depts:list},{merge:true});toast("Хадгаллаа")}catch(e){toast("Хадгалж чадсангүй: зөвхөн админ өөрчилнө")}
 }
 
+$("v-me").addEventListener("change",e=>{const box=e.target.closest(".ck");if(!box)return;const k=box.dataset.k;S4.chk[k][+e.target.dataset.i]=e.target.checked;renderMe()});
+$("v-me").addEventListener("click",e=>{const b=e.target.closest("button[data-save]");if(!b)return;b.disabled=true;saveAck(b.dataset.save)});
+$("aKind").onchange=e=>{S4.kind=e.target.value;renderAcks()};$("aMon").onchange=e=>{S4.mon=e.target.value||today.slice(0,7);renderAcks()};
+$("aCopy").onclick=()=>copy([["Огноо","Цаг","Ажилтан","Зааварчилгаа","Тэмдэглэсэн зүйл"],...acksFiltered().map(a=>[ymd(new Date(a.at)),hm(a.at),a.name||uName(a.uid),(AK(a.kind)||{n:a.kind}).n,(a.items||[]).length])].map(r=>r.join("\t")).join("\n"));
 $("bSeg").onclick=e=>{const b=e.target.closest("button[data-b]");if(!b)return;S3.sub=b.dataset.b;if(S3.sub==="new")S3.formReady=false;renderBrief()};
-$("dBox").onclick=e=>{const b=e.target.closest("button[data-go]");if(!b)return;S.view="brief";if(b.dataset.go==="daily"){S3.sub="new";S3.formReady=false;render();setupForm("daily",S.dept)}else{S3.sub="list";S3.filt="daily";render()}scrollTo(0,0)};
+$("fBrief").onchange=e=>{S.brief=e.target.checked;S.dirty=true;renderFill()};
 $("bType").onchange=()=>{S3.type=$("bType").value;bHint()};
 $("bSearch").oninput=renderPick;
 $("bPick").onchange=e=>{const u=e.target.dataset.u;if(!u)return;e.target.checked?S3.pick.add(u):S3.pick.delete(u)};
@@ -695,13 +821,13 @@ $("fDept").onchange=e=>{S.dept=e.target.value;store.set("habea.dept",S.dept);loa
 $("fShift").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.shift=b.dataset.s;loadForm();render()};
 $("fItems").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.ans[+b.dataset.i]=b.dataset.a==="1";S.dirty=true;renderFill()};
 $("fNote").oninput=()=>{S.dirty=true;renderFill()};
-$("miss").onclick=e=>{const c=e.target.closest(".chip");if(c){S.date=today;S.dept=c.dataset.p;S.shift=c.dataset.s;store.set("habea.dept",S.dept);loadForm();render();$("fItems").scrollIntoView({behavior:"smooth",block:"start"});return}
+$("miss").onclick=e=>{const c=e.target.closest("button[data-p]");if(c){S.date=today;S.dept=c.dataset.p;S.shift=c.dataset.s;store.set("habea.dept",S.dept);loadForm();render();$("fItems").scrollIntoView({behavior:"smooth",block:"start"});return}
   if(e.target.id==="cpMiss"){const m=missingToday(),h=new Date().getHours();let t=`⚠️ ХАБЭА шалгах хуудас — ${md(today)}\nӨглөө бөглөөгүй (${m.am.length}): ${m.am.map(d=>d.name).join(", ")||"байхгүй"}`;if(h>=12)t+=`\nОрой бөглөөгүй (${m.pm.length}): ${m.pm.map(d=>d.name).join(", ")||"байхгүй"}`;copy(t+"\nХэлтсийн ахлагч нар ХАБЭА шалгах хуудсаа бөглөнө үү.")}};
 $("allOk").onclick=()=>{S.ans=Array(8).fill(true);S.dirty=true;renderFill()};
 $("save").onclick=async()=>{
   const k=key(S.date,S.dept,S.shift),old=checks[k],now=Date.now();
   const bad=S.ans.includes(false),ph=bad?S.photos.slice(0,3):[];
-  const doc={date:S.date,dept:S.dept,shift:S.shift,items:S.ans.map(Boolean),photos:ph.length,note:bad?$("fNote").value.trim().slice(0,1000):"",by:me||"",byName:myName,at:now,created:old?old.created||old.at:now};
+  const doc={date:S.date,dept:S.dept,shift:S.shift,briefed:S.shift==="am"?!!S.brief:false,items:S.ans.map(Boolean),photos:ph.length,note:bad?$("fNote").value.trim().slice(0,1000):"",by:me||"",byName:myName,at:now,created:old?old.created||old.at:now};
   $("save").disabled=true;
   try{if(S.photosDirty||(old&&old.photos&&!ph.length)){if(ph.length)await db.doc("photos/"+k).set({imgs:ph,by:me,at:now});else await db.doc("photos/"+k).set({imgs:[],by:me,at:now})}
     await db.collection("checks").doc(k).set(doc);S.dirty=false;S.photosDirty=false;
@@ -732,10 +858,12 @@ $("wPrev").onclick=()=>shiftW(-7);$("wNext").onclick=()=>shiftW(7);$("wNow").onc
 const copy=async t=>{try{await navigator.clipboard.writeText(t);toast("Хууллаа")}catch(e){toast("Хуулж чадсангүй")}};
 $("cpTxt").onclick=()=>{const wd=weekDates(S.weekOf);const all=weekRows();const rs=all.filter(r=>st(r.c)==="bad");
   copy(`ХАБ шалгалтын тайлан (${md(wd[0])}–${md(wd[4])})\nБөглөсөн ээлж: ${all.length}/${depts.length*10}\nАсуудалтай: ${rs.length}\n`+rs.map(r=>`• ${md(r.day)} ${SH[r.s]}, ${r.d.name}: ${r.c.items.map((v,i)=>v?"":ITEMS[i]).filter(Boolean).join("; ")}${r.c.note?" — "+r.c.note:""}`).join("\n"))};
-$("cpTsv").onclick=()=>{const h=["Огноо","Ээлж","Хэлтэс",...ITEMS.map((_,i)=>"Алхам "+(i+1)),"Тайлбар","Шалгасан","Цаг"];
-  copy([h,...weekRows().map(r=>[r.day,SH[r.s],r.d.name,...r.c.items.map(v=>v?"Хэвийн":"Асуудалтай"),(r.c.note||"").replace(/\s+/g," "),who(r.c.by),hm(r.c.at)])].map(r=>r.join("\t")).join("\n"))};
+$("cpTsv").onclick=()=>{const h=["Огноо","Ээлж","Хэлтэс",...ITEMS.map((_,i)=>"Алхам "+(i+1)),"Тайлбар","Зааварчилгаа өгсөн","Шалгасан","Цаг"];
+  copy([h,...weekRows().map(r=>[r.day,SH[r.s],r.d.name,...r.c.items.map(v=>v?"Хэвийн":"Асуудалтай"),(r.c.note||"").replace(/\s+/g," "),r.s==="am"?(r.c.briefed?"Тийм":"Үгүй"):"",who(r.c.by),hm(r.c.at)])].map(r=>r.join("\t")).join("\n"))};
+$("uList").onchange=async e=>{const u=e.target.dataset.job;if(!u)return;try{await db.doc("users/"+u).update({job:e.target.value});toast("Хадгаллаа")}catch(x){toast("Хадгалж чадсангүй")}};
 $("uList").onclick=async e=>{const b=e.target.closest("button[data-ur]");if(!b)return;b.disabled=true;
   try{await db.doc("users/"+b.dataset.uid).update({role:b.dataset.ur});toast("Хадгаллаа")}catch(x){toast("Хадгалж чадсангүй")}};
+$("rSave").onclick=async()=>{const u=$("rUrl").value.trim();if(u&&!/^https:\/\//.test(u)){toast("https://-ээр эхэлсэн холбоос оруулна уу");return}try{await db.doc("config/main").set({rulesUrl:u},{merge:true});toast("Хадгаллаа")}catch(x){toast("Хадгалж чадсангүй")}};
 $("dSeed").onclick=()=>saveDepts(SEED);
 $("dAdd").onclick=()=>{const v=$("dNew").value.trim();if(!v)return;$("dNew").value="";saveDepts([...depts,{id:"d"+Date.now().toString(36),name:v.slice(0,80)}])};
 $("dList").onchange=e=>{const i=e.target.dataset.r;if(!i)return;const v=e.target.value.trim();if(v)saveDepts(depts.map(d=>d.id===i?{...d,name:v.slice(0,80)}:d))};
@@ -786,13 +914,15 @@ async function start(u,prof){
   render();
   canEdit=prof.role==="admin";if(prof.name)myName=prof.name;names[me]=myName;$("meName").textContent=myName+" · "+u.email;
   $("setTab").hidden=!canEdit;
-  db.collection("users").onSnapshot(sn=>{users=sn.docs.map(d=>({...d.data(),uid:d.id}));if(S.view==="set")renderSet();if(S.view==="brief"&&S3.sub!=="new")renderBrief();if(S.view==="brief"&&S3.sub==="new")renderPick();
+  db.collection("users").onSnapshot(sn=>{users=sn.docs.map(d=>({...d.data(),uid:d.id}));if(S.view==="set")renderSet();if(S.view==="me")renderMe();if(S.view==="brief"&&S3.sub!=="new")renderBrief();if(S.view==="brief"&&S3.sub==="new")renderPick();
     if(canEdit){const p=users.filter(x=>x.role==="pending").length;$("setTab").innerHTML="Тохиргоо"+(p?` <span class="bdg">${p}</span>`:"")}},e=>{});
+  (canEdit?db.collection("acks").orderBy("at","desc").limit(3000):db.collection("acks").where("uid","==",me)).onSnapshot(sn=>{acks=sn.docs.map(d=>({...d.data(),id:d.id}));
+    if(S.view==="me")renderMe();else if(S.view==="brief"&&S3.sub==="acks")renderAcks();const td=meTodo();$("meBdg").hidden=!td;$("meBdg").textContent=td},e=>{});
   db.collection("briefings").orderBy("at","desc").limit(500).onSnapshot(sn=>{briefs=sn.docs.map(d=>({...d.data(),id:d.id}));
     if(S.view==="brief"&&S3.sub!=="new")renderBrief();else if(S.view==="fill")renderDailyBox();
     const mp=myPending().length;$("brBdg").hidden=!mp;$("brBdg").textContent=mp;$("brBdg2").hidden=!mp;$("brBdg2").textContent=mp},e=>{});
   db.doc("config/main").onSnapshot(s=>{
-    const v=s.exists?s.data():null;depts=(v&&Array.isArray(v.depts))?v.depts.filter(d=>d&&d.id):[];
+    const v=s.exists?s.data():null;depts=(v&&Array.isArray(v.depts))?v.depts.filter(d=>d&&d.id):[];rulesUrl=(v&&typeof v.rulesUrl==="string"&&/^https:\/\//.test(v.rulesUrl))?v.rulesUrl:"";if(document.activeElement!==$("rUrl"))$("rUrl").value=rulesUrl;
     if(!depts.length)note(canEdit?"Эхлээд “Тохиргоо” хэсэгт хэлтсүүдээ нэмнэ үү.":"Хэлтсийн жагсаалт хоосон байна. Админд хандана уу.");else if(Object.keys(checks).length||weekKey)note("");
     if(!S.dirty)loadForm();render();
   },e=>note("Тохиргоо уншиж чадсангүй: "+(e&&e.message||e),true));
