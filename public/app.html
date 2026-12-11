@@ -347,6 +347,13 @@ h3{font-size:17px;margin:26px 0 10px}
 .pleg span{display:flex;gap:6px;align-items:center}.pleg i{width:16px;height:12px;border-radius:3px;display:inline-block}
 .l-ex{background:#1d8a4a}.l-ev{border-top:3px dashed #1d8a4a;height:0!important}.l-lift{background:#ffd54f}.l-wc{background:#7fd3c0}.l-hi{background:#ffe3ec;border:2px solid #d81b60}
 .fl{display:grid;gap:8px;margin:10px 0}
+.rl{display:grid;gap:6px;margin:8px 0 18px}
+.rd{font:700 14px/1.3 Montserrat;color:var(--blue);margin-top:10px}.rd span{color:var(--mut);font-weight:500}
+.ri{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.ri b{display:block;font-size:15px}.ri small{color:var(--mut);font-size:13px}
+.rc{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--okb);color:var(--ok)}
+.rc.sp{background:#fde7c8;color:#a85b00}.rc.on{background:#dfe8fb;color:var(--blue)}
+.rt{font-weight:700;color:var(--mut);font-size:14px}
 .fi{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);flex-wrap:wrap}
 .fi.rd{border-color:var(--ok);background:var(--okb)}
 .fic{font-size:24px}.fin{flex:1 1 200px;display:grid}.fin small{color:var(--mut);font-size:13px}
@@ -418,7 +425,7 @@ h3{font-size:17px;margin:26px 0 10px}
         <label class="fld" style="max-width:260px"><span>Төрөл</span><select id="aKind"></select></label>
         <button class="btn ghost" id="aCopy">Excel-д хуулах</button>
       </div>
-      <div class="card scroll"><table class="stack" id="aTab"></table></div>
+      <div id="aTab" class="rl"></div>
       <h3>Өнөөдөр танилцаагүй онцгой албан тушаалтан</h3><div id="aMiss"></div>
       <h3>Журамтай танилцаагүй ажилтан</h3><div id="aOnb"></div>
     </div>
@@ -851,7 +858,9 @@ function renderAcks(){
   $("aKind").value=S4.kind;$("aMon").value=S4.mon;
   const rs=acksFiltered(),st=staff(),spec=st.filter(u=>u.job&&SPECIAL[u.job]),miss=spec.filter(u=>!acks.some(a=>a.uid===u.uid&&a.kind===u.job&&a.date===today)),noOn=st.filter(u=>!acks.some(a=>a.uid===u.uid&&a.kind==="onboard"));
   $("aSum").innerHTML=`<div><b>${rs.length}</b><span>Сонгосон сарын бүртгэл</span></div><div><b style="color:${miss.length?"var(--bad)":"var(--ok)"}">${miss.length}/${spec.length}</b><span>Онцгой: өнөөдөр танилцаагүй</span></div><div><b style="color:${noOn.length?"var(--bad)":"var(--ok)"}">${noOn.length}</b><span>Журамтай танилцаагүй</span></div>`;
-  $("aTab").innerHTML=`<thead><tr><th>Огноо, цаг</th><th>Ажилтан</th><th>Зааварчилгаа</th><th>Тэмдэглэсэн зүйл</th></tr></thead><tbody>${rs.map(a=>`<tr><td>${esc(ymdhm(a.at))}</td><td style="text-align:left">${esc(a.name||uName(a.uid))}</td><td style="text-align:left">${esc((AK(a.kind)||{n:a.kind}).n)}</td><td>${(a.items||[]).length}</td></tr>`).join("")||'<tr><td colspan="4">Бүртгэл алга</td></tr>'}</tbody>`;
+  // Бүртгэлийг өдрөөр бүлэглэсэн жагсаалтаар харуулна
+  const byDay={};for(const a of rs){const d=ymd(new Date(a.at));(byDay[d]=byDay[d]||[]).push(a)}
+  $("aTab").innerHTML=Object.keys(byDay).map(d=>`<div class="rd">${esc(md(d))} <span>· ${byDay[d].length} бүртгэл</span></div>`+byDay[d].map(a=>`<div class="ri"><span class="rc ${a.kind==="onboard"?"on":SPECIAL[a.kind]?"sp":"dl"}">✓</span><div class="rb"><b>${esc(a.name||uName(a.uid))}</b><small>${esc((AK(a.kind)||{n:a.kind}).n)} · ${(a.items||[]).length} зүйл тэмдэглэсэн</small></div><span class="rt">${esc(hm(a.at))}</span></div>`).join("")).join("")||'<div class="hint">Энэ сард бүртгэл алга</div>';
   const pills=l=>l.length?`<div class="ack">${l.map(u=>`<span>${esc(u.name||"")}${u.job&&SPECIAL[u.job]?" · "+esc(SPECIAL[u.job].n):""}</span>`).join("")}</div>`:'<div class="done">✓ Бүгд танилцсан</div>';
   $("aMiss").innerHTML=spec.length?pills(miss):'<div class="hint">Тохиргоо → Хэрэглэгчид хэсэгт нярав, архивын эрхлэгч, жолоочийг «Онцгой зааварчилгаа»-тай гэж тэмдэглэнэ.</div>';
   $("aOnb").innerHTML=pills(noOn);
