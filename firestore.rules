@@ -76,7 +76,10 @@ service cloud.firestore {
     }
     // Шинэ ажилтны бүртгэл: админ үүсгэж, засна
     match /hires/{id} {
-      allow read, write: if admin();
+      allow get: if admin() || (member() && id == 'self_' + request.auth.uid);
+      allow list: if admin();
+      allow create: if admin() || (member() && id == 'self_' + request.auth.uid && request.resource.data.uid == request.auth.uid);
+      allow update, delete: if admin();
     }
 
     match /issues/{id} {

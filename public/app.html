@@ -318,6 +318,17 @@ h3{font-size:17px;margin:26px 0 10px}
 </style>
 <style>
 .ck{display:grid;gap:2px;margin:10px 0}
+.hub{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
+.hc{text-align:left;display:grid;gap:4px;padding:16px 18px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;min-height:118px;border-left:6px solid var(--blue)}
+.hc b{font:800 18px Montserrat}.hc span{font-size:14px;color:var(--mut)}.hc em{font-style:normal;font-weight:700;font-size:14px;color:var(--mut);margin-top:auto}
+.hc.ok{border-left-color:var(--ok)}.hc.ok em{color:var(--ok)}.hc.todo{border-left-color:var(--bad)}.hc.todo em{color:var(--bad)}
+.hc:hover{box-shadow:0 6px 18px rgba(11,78,162,.12)}
+.mdl{position:fixed;inset:0;background:rgba(10,20,40,.55);z-index:40;display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto}
+.mbox{position:relative;background:var(--card);border-radius:18px;max-width:720px;width:100%;padding:22px clamp(16px,3vw,28px);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.mx{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:18px}
+.mbox .mh{padding-right:44px}
+.hl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--line);margin-top:18px;padding-top:14px;font-size:14px}
+.hl span{color:var(--mut)}.hl a{padding:6px 14px;border-radius:999px;background:var(--blue2);color:var(--blue);font-weight:600;text-decoration:none}
 .pfig{background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px;max-width:520px}
 .plan{width:100%;height:auto;display:block;font-family:Inter,sans-serif}
 .plan .bld{fill:#f4f7fc;stroke:#1c2b4a;stroke-width:3}
@@ -347,8 +358,9 @@ h3{font-size:17px;margin:26px 0 10px}
 .mh h2{font-size:20px}
 </style>
   <section id="v-me" hidden>
-    <div class="card" id="meOn"></div>
-    <div class="card" id="meSp" style="margin-top:14px" hidden></div>
+    <div class="wk-head"><h2>Танилцах</h2></div>
+    <p class="hint" style="margin:-6px 0 12px">Өөрт хамаарах хэсгийг сонгож, уншиж танилцаад баталгаажуулна. Танилцсан бүрт огноо, цагтай бүртгэл үүснэ.</p>
+    <div class="hub" id="meHub"></div>
     <h3>Миний танилцсан бүртгэл</h3>
     <div class="card scroll"><table class="stack" id="meHist"></table></div>
   </section>
@@ -503,6 +515,7 @@ h3{font-size:17px;margin:26px 0 10px}
   <div class="sl"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M14 3l-4 10M7 13h8l1 8H6z"/></svg></i>Цэвэр цэгцтэй байдал хадгал</div>
 </div></footer>
 <div class="toast" id="toast"></div>
+<div class="mdl" id="mdl" hidden role="dialog" aria-modal="true"><div class="mbox" id="mBox"><button class="mx" id="mX" aria-label="Хаах">✕</button><div id="mBody"></div></div></div>
 <div class="lb" id="lb" hidden><button id="lbX" aria-label="Хаах">✕</button><img id="lbImg" alt=""></div>
 
 <style>
@@ -688,7 +701,7 @@ const SPECIAL={
   "Өнөөдрийн замын нөхцөлийг (мөс, цас, бүдэг харагдац) мэдэж, хурдаа тохируулна.",
   "Хамгаалах бүс зүүнэ, жолоо барихдаа утас ашиглахгүй.",
   "Ачаа, зорчигчийг аюулгүй байрлуулна."]}};
-const AK=k=>k==="onboard"?ONBOARD:SPECIAL[k];
+const AK=k=>k==="onboard"?ONBOARD:k==="daily"?DAILY:SPECIAL[k];
 const myProf=()=>users.find(u=>u.uid===me)||{};
 const ackId=(uid,date,kind)=>`${uid}_${kind==="onboard"?"once":date}_${kind}`;
 const myOnb=()=>acks.find(a=>a.uid===me&&a.kind==="onboard");
@@ -698,19 +711,47 @@ const ymdhm=t=>{const d=new Date(t);return `${ymd(d)} ${hm(t)}`};
 function ckList(kind){const t=AK(kind),c=S4.chk[kind]||(S4.chk[kind]=t.items.map(()=>false));
   return `<div class="ck" data-k="${kind}">${t.items.map((x,i)=>`<label class="${c[i]?"on":""}"><input type="checkbox" data-i="${i}" ${c[i]?"checked":""}> <span>${i+1}. ${esc(x)}</span></label>`).join("")}</div>
   <div class="acts"><button class="btn" data-save="${kind}" ${c.every(Boolean)&&(kind!=="onboard"||allOpened())?"":"disabled"}>${kind==="onboard"?"Танилцав":"Танилцаж, хадгалах"}</button><span style="font-size:14px;color:var(--mut)">${c.filter(Boolean).length}/${c.length} уншиж тэмдэглэсэн</span></div>`}
+// ===== Танилцах: төв хуудас, шинэ ажилтны бүртгэл, уншиж танилцах цонх =====
+let selfHire=null,S5={open:null};
+const DAILY={n:"Өдөр тутмын (бусад ажилтан)",items:[
+  "Ажлын байрны цахилгаан хэрэгсэл, залгуур, утас гэмтэлгүй байгааг шалгасан.",
+  "Гарц, коридор, шатыг эд зүйлээр хаагаагүй.",
+  "Ширээний доорх утсыг цэгцэлсэн, хөлд орооцолдохгүй.",
+  "Шалан дээр ус асгараагүй, халтирах аюулгүй.",
+  "Ажлын төгсгөлд компьютер, гэрэл, цахилгаан хэрэгслийг унтраана.",
+  "Осол, эвдрэл анзаарвал хэлтсийн ахлагчид шууд мэдэгдэнэ."]};
+const HUB=[["onboard","Анх ажилд орсон ажилтан","Бүртгүүлж, журам, план, аюулгүй ажиллагаатай танилцана · нэг удаа"],["narav","Нярав","Агуулахын өдөр тутмын зааварчилгаа"],["arkhiv","Архивын эрхлэгч","Архивын өдөр тутмын зааварчилгаа"],["jolooch","Жолооч","Жолоочийн өдөр тутмын зааварчилгаа"],["daily","Өдөр тутмын","Бусад ажилтны өдөр тутмын сануулга"]];
+const KN=k=>k==="onboard"?ONBOARD:k==="daily"?DAILY:SPECIAL[k];
+const ackOf=k=>acks.find(a=>a.uid===me&&a.kind===k&&(k==="onboard"||a.date===today));
+function hubLinks(cur){return `<div class="hl"><span>Бусад танилцах хуудас:</span>${HUB.filter(h=>h[0]!==cur).map(h=>`<a href="#tanilcah-${h[0]}" data-hub="${h[0]}">${h[1]}</a>`).join("")}</div>`}
 function renderMe(){
-  const o=myOnb();
-  $("meOn").innerHTML=`<div class="mh"><h2>НХОГ-ын журам, ХАБЭА-ын зааварчилгаа</h2><span class="tpill">Анх ажилд орсон ажилтан</span></div>`+(o?
-    `<div class="dn" style="margin-top:10px">✓ Та ${esc(ymdhm(o.at))}-д танилцсан</div>`+filesBlock(true):
-    `<p style="margin:6px 0 0">Ажилд шинээр орсон бол доорх зүйл бүрийг уншиж, тэмдэглээд <b>«Танилцав»</b> дарна уу.${rulesUrl?` Журмын эх хувь: <a href="${esc(rulesUrl)}" target="_blank" rel="noopener">энд дарж нээнэ</a>.`:""} Дэлгэрэнгүйг «ХАБЭА заавар» табаас үзнэ.</p>`+planBlock()+filesBlock(false)+ckList("onboard"));
-  const j=myProf().job,sp=$("meSp");
-  if(j&&SPECIAL[j]){sp.hidden=false;const d=mySp();
-    sp.innerHTML=`<div class="mh"><h2>Өдөр тутмын онцгой зааварчилгаа · ${esc(SPECIAL[j].n)}</h2><span class="tpill">${esc(today)}</span></div>`+(d?
-      `<div class="dn" style="margin-top:10px">✓ Өнөөдөр ${esc(hm(d.at))}-д танилцаж хадгалсан</div>`:
-      `<p style="margin:6px 0 0">Ажил эхлэхийн өмнө зүйл бүрийг уншиж, шалгаад тэмдэглэнэ.</p>`+ckList(j))}
-  else sp.hidden=true;
+  $("meHub").innerHTML=HUB.map(([k,n,d])=>{const a=ackOf(k),mine=k==="onboard"||myProf().job===k;
+    return `<button class="hc ${a?"ok":""} ${mine&&!a?"todo":""}" data-hub="${k}"><b>${n}</b><span>${d}</span><em>${a?"✓ "+(k==="onboard"?ymdhm(a.at):"Өнөөдөр "+hm(a.at))+" танилцсан":mine?"Танилцах шаардлагатай":"Танилцаагүй"}</em></button>`}).join("");
   const mine=acks.filter(a=>a.uid===me).sort((a,b)=>b.at-a.at);
-  $("meHist").innerHTML=`<thead><tr><th>Огноо, цаг</th><th>Зааварчилгаа</th><th>Зүйл</th></tr></thead><tbody>${mine.map(a=>`<tr><td>${esc(ymdhm(a.at))}</td><td style="text-align:left">${esc((AK(a.kind)||{n:a.kind}).n)}</td><td>${(a.items||[]).length}</td></tr>`).join("")||'<tr><td colspan="3">Бүртгэл алга</td></tr>'}</tbody>`;
+  $("meHist").innerHTML=`<thead><tr><th>Огноо, цаг</th><th>Зааварчилгаа</th><th>Зүйл</th></tr></thead><tbody>${mine.map(a=>`<tr><td>${esc(ymdhm(a.at))}</td><td style="text-align:left">${esc((KN(a.kind)||{n:a.kind}).n)}</td><td>${(a.items||[]).length}</td></tr>`).join("")||'<tr><td colspan="3">Бүртгэл алга</td></tr>'}</tbody>`;
+  if(S5.open)renderModal();
+}
+function openKind(k){if(!KN(k))return;S5.open=k;$("mdl").hidden=false;document.body.style.overflow="hidden";renderModal();$("mBox").scrollTop=0}
+function closeModal(){S5.open=null;$("mdl").hidden=true;document.body.style.overflow="";try{history.replaceState(null,"",location.pathname+"#tanilcah")}catch(_){}}
+function renderModal(){
+  const k=S5.open,t=KN(k),a=ackOf(k);let h=`<div class="mh"><h2>${esc(t.n)}</h2><span class="tpill">${k==="onboard"?"Нэг удаа":esc(today)}</span></div>`;
+  if(k==="onboard"&&!a&&!selfHire){
+    h+=`<p style="margin:6px 0 12px">Эхлээд өөрийн мэдээллийг бүртгүүлнэ. Дараа нь журам, план, аюулгүй ажиллагааны зааварчилгаатай танилцана.</p>
+    <div class="row"><label class="fld"><span>Овог нэр</span><input type="text" id="sName" value="${esc(myProf().name||myName)}"></label><label class="fld"><span>Албан тушаал</span><input type="text" id="sPos" placeholder="Жишээ: Мэргэжилтэн"></label></div>
+    <div class="row" style="margin-top:10px"><label class="fld"><span>Хэлтэс</span><select id="sDept">${depts.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("")}</select></label><label class="fld"><span>Ажилд орсон огноо</span><input type="date" id="sStart" value="${today}"></label></div>
+    <div class="acts"><button class="btn" id="sSave">Бүртгүүлээд үргэлжлүүлэх</button></div>`;
+  }else if(a){
+    h+=`<div class="dn" style="margin-top:10px">✓ ${k==="onboard"?"Та "+esc(ymdhm(a.at))+"-д танилцсан":"Өнөөдөр "+esc(hm(a.at))+"-д танилцаж хадгалсан"}</div>`+(k==="onboard"?planBlock()+filesBlock(true):"");
+  }else{
+    h+=k==="onboard"?`<p style="margin:6px 0 0">Бүртгэл: <b>${esc(selfHire.name)}</b> · ${esc(selfHire.position)} · ${esc(dName(selfHire.dept))} · ${esc(selfHire.start)}. Доорх план, файлыг уншаад зүйл бүрийг тэмдэглэж <b>«Танилцав»</b> дарна.${rulesUrl?` Журмын эх хувь: <a href="${esc(rulesUrl)}" target="_blank" rel="noopener">нээх</a>.`:""}</p>`+planBlock()+filesBlock(false)+ckList("onboard")
+      :`<p style="margin:6px 0 0">Ажил эхлэхийн өмнө зүйл бүрийг уншиж, шалгаад тэмдэглэнэ.</p>`+ckList(k);
+  }
+  $("mBody").innerHTML=h+hubLinks(k);
+}
+async function saveSelfHire(){
+  const name=$("sName").value.trim(),pos=$("sPos").value.trim();if(!name||!pos){toast("Нэр, албан тушаалаа бичнэ үү");return}
+  const doc={name:name.slice(0,80),position:pos.slice(0,80),dept:$("sDept").value,start:$("sStart").value||today,uid:me,by:me,byName:name.slice(0,80),self:true,at:Date.now(),paper:false};
+  try{await db.doc("hires/self_"+me).set(doc);selfHire=doc;renderModal();$("mBox").scrollTop=0;toast("Бүртгэгдлээ. Одоо уншиж танилцана уу")}catch(x){toast("Хадгалж чадсангүй")}
 }
 function acksFiltered(){return acks.filter(a=>(S4.kind==="all"||a.kind===S4.kind)&&(a.kind==="onboard"||String(a.date).startsWith(S4.mon))).sort((a,b)=>b.at-a.at)}
 // ===== Журмын файл (Firestore-д хэсэгчлэн хадгална, Spark багцад багтана) ба шинэ ажилтны бүртгэл =====
@@ -782,12 +823,12 @@ function renderHires(){
   if(document.activeElement!==$("hUser"))$("hUser").innerHTML=`<option value="">— Аппад бүртгэлгүй —</option>`+st.map(u=>`<option value="${esc(u.uid)}">${esc(u.name||"")} · ${esc(u.email||"")}</option>`).join("");
   if(!$("hDept").options.length)$("hDept").innerHTML=depts.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("");
   const rs=[...hires].sort((a,b)=>String(b.start).localeCompare(String(a.start)));
-  $("hTab").innerHTML=`<thead><tr><th>Ажилтан</th><th>Албан тушаал</th><th>Хэлтэс</th><th>Ажилд орсон</th><th>Бүртгэсэн</th><th>Танилцсан эсэх</th><th></th></tr></thead><tbody>${rs.map(h=>{const s=hireStatus(h);return `<tr><td style="text-align:left">${esc(h.name)}</td><td style="text-align:left">${esc(h.position)}</td><td style="text-align:left">${esc(dName(h.dept))}</td><td>${esc(h.start)}</td><td>${esc(h.byName||"")}<br><small>${esc(ymdhm(h.at))}</small></td><td><span class="pill ${s.c}">${esc(s.t)}</span></td><td>${s.c==="open"?`<button class="phv" data-paper="${esc(h.id)}">Цаасаар танилцсан</button>`:""}</td></tr>`}).join("")||'<tr><td colspan="7">Шинэ ажилтан бүртгээгүй байна</td></tr>'}</tbody>`;
+  $("hTab").innerHTML=`<thead><tr><th>Ажилтан</th><th>Албан тушаал</th><th>Хэлтэс</th><th>Ажилд орсон</th><th>Бүртгэсэн</th><th>Танилцсан эсэх</th><th></th></tr></thead><tbody>${rs.map(h=>{const s=hireStatus(h);return `<tr><td style="text-align:left">${esc(h.name)}</td><td style="text-align:left">${esc(h.position)}</td><td style="text-align:left">${esc(dName(h.dept))}</td><td>${esc(h.start)}</td><td>${h.self?"Өөрөө бүртгүүлсэн":esc(h.byName||"")}<br><small>${esc(ymdhm(h.at))}</small></td><td><span class="pill ${s.c}">${esc(s.t)}</span></td><td>${s.c==="open"?`<button class="phv" data-paper="${esc(h.id)}">Цаасаар танилцсан</button>`:""}</td></tr>`}).join("")||'<tr><td colspan="7">Шинэ ажилтан бүртгээгүй байна</td></tr>'}</tbody>`;
 }
 
 function renderAcks(){
   renderHires();
-  if(!$("aKind").options.length)$("aKind").innerHTML=[["all","Бүгд"],["onboard",ONBOARD.n],...Object.entries(SPECIAL).map(([k,v])=>[k,v.n])].map(([k,l])=>`<option value="${k}">${l}</option>`).join("");
+  if(!$("aKind").options.length)$("aKind").innerHTML=[["all","Бүгд"],["onboard",ONBOARD.n],...Object.entries(SPECIAL).map(([k,v])=>[k,v.n]),["daily",DAILY.n]].map(([k,l])=>`<option value="${k}">${l}</option>`).join("");
   $("aKind").value=S4.kind;$("aMon").value=S4.mon;
   const rs=acksFiltered(),st=staff(),spec=st.filter(u=>u.job&&SPECIAL[u.job]),miss=spec.filter(u=>!acks.some(a=>a.uid===u.uid&&a.kind===u.job&&a.date===today)),noOn=st.filter(u=>!acks.some(a=>a.uid===u.uid&&a.kind==="onboard"));
   $("aSum").innerHTML=`<div><b>${rs.length}</b><span>Сонгосон сарын бүртгэл</span></div><div><b style="color:${miss.length?"var(--bad)":"var(--ok)"}">${miss.length}/${spec.length}</b><span>Онцгой: өнөөдөр танилцаагүй</span></div><div><b style="color:${noOn.length?"var(--bad)":"var(--ok)"}">${noOn.length}</b><span>Журамтай танилцаагүй</span></div>`;
@@ -889,7 +930,7 @@ async function setIssue(id,st){
 }
 function routeHash(){
   const h=(location.hash||"").slice(1),m={bogluh:"fill",doloo:"week",tailan:"report",zasvar:"fix",zaavar:"guide",zaavarchilgaa:"brief",tanilcah:"me"};
-  if(h.startsWith("zasvar")){S.view="fix";const u=h.slice(7);S2.unit=UNITS[u]?u:"all"}else if(m[h])S.view=m[h];
+  if(h.startsWith("tanilcah-")){S.view="me";S5.want=h.slice(9)}else if(h.startsWith("zasvar")){S.view="fix";const u=h.slice(7);S2.unit=UNITS[u]?u:"all"}else if(m[h])S.view=m[h];
 }
 function render(){
   for(const b of $("tabs").children)b.setAttribute("aria-selected",b.dataset.v===S.view);
@@ -914,8 +955,11 @@ $("hSave").onclick=async()=>{const name=$("hName").value.trim(),pos=$("hPos").va
   const id="h"+Date.now().toString(36);$("hSave").disabled=true;
   try{await db.doc("hires/"+id).set({name:name.slice(0,80),position:pos.slice(0,80),dept:$("hDept").value,start:$("hStart").value||today,uid:$("hUser").value,by:me,byName:myName,at:Date.now(),paper:false});
     $("hName").value="";$("hPos").value="";toast("Шинэ ажилтан бүртгэгдлээ")}catch(x){toast("Хадгалж чадсангүй")}$("hSave").disabled=false};
-$("v-me").addEventListener("change",e=>{const box=e.target.closest(".ck");if(!box)return;const k=box.dataset.k;S4.chk[k][+e.target.dataset.i]=e.target.checked;renderMe()});
-$("v-me").addEventListener("click",e=>{const b=e.target.closest("button[data-save]");if(b&&b.dataset.save==="onboard"&&!allOpened()){toast("Эхлээд бүх файлыг нээж уншина уу");return}if(!b)return;b.disabled=true;saveAck(b.dataset.save)});
+$("mdl").addEventListener("change",e=>{const box=e.target.closest(".ck");if(!box)return;const k=box.dataset.k;S4.chk[k][+e.target.dataset.i]=e.target.checked;renderMe()});
+$("mX").onclick=closeModal;$("mdl").addEventListener("click",e=>{if(e.target.id==="mdl"){closeModal();return}if(e.target.id==="sSave"){saveSelfHire();return}});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&S5.open)closeModal()});
+document.addEventListener("click",e=>{const h=e.target.closest("[data-hub]");if(!h)return;e.preventDefault();const was=S.view;S.view="me";try{history.replaceState(null,"",location.pathname+"#tanilcah-"+h.dataset.hub)}catch(_){}if(was!=="me")render();openKind(h.dataset.hub)});
+$("mdl").addEventListener("click",e=>{const b=e.target.closest("button[data-save]");if(b&&b.dataset.save==="onboard"&&!allOpened()){toast("Эхлээд бүх файлыг нээж уншина уу");return}if(!b)return;b.disabled=true;saveAck(b.dataset.save)});
 $("aKind").onchange=e=>{S4.kind=e.target.value;renderAcks()};$("aMon").onchange=e=>{S4.mon=e.target.value||today.slice(0,7);renderAcks()};
 $("aCopy").onclick=()=>copy([["Огноо","Цаг","Ажилтан","Зааварчилгаа","Тэмдэглэсэн зүйл"],...acksFiltered().map(a=>[ymd(new Date(a.at)),hm(a.at),a.name||uName(a.uid),(AK(a.kind)||{n:a.kind}).n,(a.items||[]).length])].map(r=>r.join("\t")).join("\n"));
 $("bSeg").onclick=e=>{const b=e.target.closest("button[data-b]");if(!b)return;S3.sub=b.dataset.b;if(S3.sub==="new")S3.formReady=false;renderBrief()};
@@ -974,7 +1018,7 @@ $("iss").addEventListener("click",async e=>{const b=e.target.closest("button[dat
   const box=document.createElement("div");box.className="phl";box.style.marginTop="6px";box.innerHTML=a.map((u,i)=>`<div class="pht"><img src="${u}" data-u="${i}" alt="Зураг ${i+1}"></div>`).join("");
   box.onclick=ev=>{const i=ev.target.dataset.u;if(i!==undefined)lightbox(a[+i])};b.replaceWith(box)});
 $("iss").onclick=e=>{const b=e.target.closest("button[data-st]");if(!b)return;b.disabled=true;setIssue(b.dataset.id,b.dataset.st)};
-addEventListener("hashchange",()=>{routeHash();render()});
+addEventListener("hashchange",()=>{routeHash();render();if(S5.want&&db){openKind(S5.want);S5.want=null}});
 $("wDept").onchange=e=>{S.wDept=e.target.value;renderWeek()};
 const shiftW=n=>{const d=monday(S.weekOf);d.setDate(d.getDate()+n);S.weekOf=ymd(d);subWeek();render()};
 $("wPrev").onclick=()=>shiftW(-7);$("wNext").onclick=()=>shiftW(7);$("wNow").onclick=()=>{S.weekOf=today;subWeek();render()};
@@ -1047,6 +1091,8 @@ async function start(u,prof){
   db.collection("docs_files").onSnapshot(sn=>{dfiles=sn.docs.map(d=>({...d.data(),id:d.id})).filter(f=>f.chunks).sort((a,b)=>a.at-b.at);if(S.view==="me")renderMe();if(S.view==="set")renderFiles()},e=>{});
   if(canEdit)db.collection("hires").onSnapshot(sn=>{hires=sn.docs.map(d=>({...d.data(),id:d.id}));if(S.view==="brief"&&S3.sub==="acks")renderHires()},e=>{});
   if(!$("hStart").value)$("hStart").value=today;
+  db.doc("hires/self_"+me).get().then(sn=>{selfHire=sn.exists?sn.data():null;if(S5.open)renderModal()},()=>{});
+  if(S5.want){openKind(S5.want);S5.want=null}
   db.collection("briefings").orderBy("at","desc").limit(500).onSnapshot(sn=>{briefs=sn.docs.map(d=>({...d.data(),id:d.id}));
     if(S.view==="brief"&&S3.sub!=="new")renderBrief();else if(S.view==="fill")renderDailyBox();
     const mp=myPending().length;$("brBdg").hidden=!mp;$("brBdg").textContent=mp;$("brBdg2").hidden=!mp;$("brBdg2").textContent=mp},e=>{});
