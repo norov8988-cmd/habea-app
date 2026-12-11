@@ -413,6 +413,7 @@ h3{font-size:17px;margin:26px 0 10px}
     <div id="bAcks" hidden>
       <div class="card" style="margin-bottom:16px">
         <h2 style="font-size:19px;margin-bottom:8px">Шинэ ажилтан бүртгэх</h2>
+        <p style="margin:0 0 10px;color:var(--mut);font-size:14px">Анхан шатны зааварчилгааг <b>Хүний нөөцийн мэргэжилтэн</b> ажилд орсон өдөр нь өгч, энд бүртгэнэ.</p>
         <div class="row">
           <label class="fld"><span>Овог нэр</span><input type="text" id="hName" placeholder="Д.Болд"></label>
           <label class="fld"><span>Албан тушаал</span><input type="text" id="hPos" placeholder="Нярав"></label>
@@ -878,7 +879,7 @@ async function saveAck(kind){
 }
 let users=[],briefs=[],S3={sub:"mine",filt:"all",pick:new Set(),type:"repeat",formReady:false};
 const BT={
- initial:{n:"Анхан шатны",freq:"1",who:"Ахлах мэргэжилтэн",to:"Шинээр ажилд орсон ажилтан",note:"Ойлгомжтой тодорхой байх"},
+ initial:{n:"Анхан шатны",freq:"1",who:"Хүний нөөцийн мэргэжилтэн",to:"Шинээр ажилд орсон ажилтан",note:"Ойлгомжтой тодорхой байх"},
  daily:{n:"Өдөр тутмын",freq:"1 (өдөр бүр)",who:"Ахлах мэргэжилтэн",to:"Жолооч, үйлчлэгч, нярав зэрэг ажилтнууд",note:"Товч тодорхой байх ба ажил эхлэхийн өмнө бичгээр өгөгдөнө"},
  repeat:{n:"Давтан",freq:"Жилдээ",who:"Дотоод ажил хариуцсан мэргэжилтэн",to:"Нийт ажилтнуудад",note:"Сургалт хэлбэрээр"},
  adhoc:{n:"Ээлжит бус",freq:"Тухай бүр",who:"Дотоод ажил хариуцсан мэргэжилтэн",to:"Нийт ажилтнуудад",note:"ХАБЭА журам өөрчлөгдөхөд"}};
