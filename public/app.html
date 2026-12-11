@@ -167,6 +167,8 @@ select,input[type=date],input[type=text],textarea{width:100%;min-height:44px;pad
   </div>
 </section>
 <main class="wrap" id="appMain" hidden>
+  <!-- Админд: нэвтрэх зөвшөөрөл хүлээж буй хүсэлтийн анхааруулга -->
+  <button id="pendBar" class="pbar" hidden></button>
   <div id="note" class="msg">Ачааллаж байна…</div>
 
 <style>
@@ -347,6 +349,8 @@ h3{font-size:17px;margin:26px 0 10px}
 .pleg span{display:flex;gap:6px;align-items:center}.pleg i{width:16px;height:12px;border-radius:3px;display:inline-block}
 .l-ex{background:#1d8a4a}.l-ev{border-top:3px dashed #1d8a4a;height:0!important}.l-lift{background:#ffd54f}.l-wc{background:#7fd3c0}.l-hi{background:#ffe3ec;border:2px solid #d81b60}
 .fl{display:grid;gap:8px;margin:10px 0}
+.pbar{display:block;width:100%;text-align:left;margin:14px 0 0;padding:12px 16px;border-radius:14px;border:2px solid #f2a900;background:#fff5d6;color:#5a4300;font-size:15px;cursor:pointer}
+.pbar span{float:right;font-weight:800;color:var(--blue)}
 .rl{display:grid;gap:6px;margin:8px 0 18px}
 .rd{font:700 14px/1.3 Montserrat;color:var(--blue);margin-top:10px}.rd span{color:var(--mut);font-weight:500}
 .ri{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
@@ -1021,6 +1025,7 @@ $("bSave").onclick=async()=>{
     toast("Зааварчилгаа бүртгэгдлээ");S3.sub="list";S3.filt=type;S3.formReady=false;renderBrief()}catch(x){toast("Хадгалж чадсангүй")}
   $("bSave").disabled=false};
 document.addEventListener("click",e=>{if(e.target.id==="goAcks"){S.view="brief";S3.sub="acks";render();scrollTo(0,0)}});
+$("pendBar").onclick=()=>{S.view="set";render();setTimeout(()=>{const u=$("uList");if(u)u.scrollIntoView({behavior:"smooth",block:"start"})},50)};
 $("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.view=b.dataset.v;render()};
 $("fDate").onchange=e=>{S.date=e.target.value||today;subWeek();loadForm();render()};
 $("fDept").onchange=e=>{S.dept=e.target.value;store.set("habea.dept",S.dept);loadForm();render()};
@@ -1138,7 +1143,8 @@ async function start(u,prof){
   canEdit=prof.role==="admin";if(prof.name)myName=prof.name;names[me]=myName;$("meName").textContent=myName+" · "+u.email;
   $("setTab").hidden=!canEdit;
   db.collection("users").onSnapshot(sn=>{users=sn.docs.map(d=>({...d.data(),uid:d.id}));{const pn=users.filter(u=>u.role==="pending").length;if(canEdit&&pn>(window.__pn||0)&&window.__pn!==undefined)toast("Шинэ бүртгэлийн хүсэлт ирлээ — Тохиргоо");window.__pn=pn}if(S.view==="set")renderSet();if(S.view==="me")renderMe();if(S.view==="brief"&&S3.sub!=="new")renderBrief();if(S.view==="brief"&&S3.sub==="new")renderPick();
-    if(canEdit){const p=users.filter(x=>x.role==="pending").length;$("setTab").innerHTML="Тохиргоо"+(p?` <span class="bdg">${p}</span>`:"")}},e=>{});
+    if(canEdit){const pl=users.filter(x=>x.role==="pending"),p=pl.length;$("setTab").innerHTML="Тохиргоо"+(p?` <span class="bdg">${p}</span>`:"");
+      $("pendBar").hidden=!p;if(p)$("pendBar").innerHTML=`🔔 <b>${p} хүн нэвтрэх зөвшөөрөл хүлээж байна:</b> ${esc(pl.map(x=>x.name||x.email).join(", "))} <span>Зөвшөөрөх →</span>`}},e=>{});
   (canEdit?db.collection("acks").orderBy("at","desc").limit(3000):db.collection("acks").where("uid","==",me)).onSnapshot(sn=>{acks=sn.docs.map(d=>({...d.data(),id:d.id}));
     if(S.view==="me")renderMe();else if(S.view==="brief"&&S3.sub==="acks")renderAcks();const td=meTodo();$("meBdg").hidden=!td;$("meBdg").textContent=td},e=>{});
   db.collection("docs_files").onSnapshot(sn=>{dfiles=sn.docs.map(d=>({...d.data(),id:d.id})).filter(f=>f.chunks).sort((a,b)=>a.at-b.at);if(S.view==="me")renderMe();if(S.view==="set")renderFiles()},e=>{});
