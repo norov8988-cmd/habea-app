@@ -23,7 +23,7 @@ service cloud.firestore {
     // Хэрэглэгч: өөрийгөө "pending" эрхтэй бүртгэнэ; эрхийг зөвхөн админ өөрчилнө
     match /users/{uid} {
       allow get: if signedIn() && (request.auth.uid == uid || member());
-      allow list: if admin();
+      allow list: if member();
       allow create: if signedIn() && request.auth.uid == uid && request.resource.data.role == 'pending';
       allow update, delete: if admin();
     }
@@ -44,6 +44,17 @@ service cloud.firestore {
       allow read: if member();
       allow create, update: if member() && request.resource.data.by == request.auth.uid;
       allow delete: if admin();
+    }
+
+    // ХАБЭА зааварчилгааны бүртгэл (3.2.8). Ажилтан зөвхөн өөрийн "танилцсан" тэмдгийг нэмнэ.
+    match /briefings/{id} {
+      allow read: if member();
+      allow create: if member() && request.resource.data.by == request.auth.uid;
+      allow update: if member() && (
+        resource.data.by == request.auth.uid || admin() ||
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['acks'])
+         && request.resource.data.acks.diff(resource.data.acks).affectedKeys().hasOnly([request.auth.uid])));
+      allow delete: if admin() || resource.data.by == request.auth.uid;
     }
 
     match /issues/{id} {

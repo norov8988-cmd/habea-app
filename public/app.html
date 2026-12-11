@@ -73,6 +73,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--yel);outline-offset
     <button role="tab" data-v="week" aria-selected="false">Долоо хоног</button>
     <button role="tab" data-v="report" aria-selected="false">Асуудал, тайлан</button>
     <button role="tab" data-v="fix" aria-selected="false">Засвар <span class="bdg" id="fixBdg" hidden></span></button>
+    <button role="tab" data-v="brief" aria-selected="false">Зааварчилгаа <span class="bdg" id="brBdg" hidden></span></button>
     <button role="tab" data-v="guide" aria-selected="false">ХАБЭА заавар</button>
     <button role="tab" data-v="set" aria-selected="false" id="setTab" hidden>Тохиргоо</button>
   </nav></div>
@@ -202,6 +203,7 @@ select,input[type=date],input[type=text],textarea{width:100%;min-height:44px;pad
         <label class="phb" id="phAdd"><input type="file" accept="image/*" capture="environment" id="phIn" hidden>📷 Зураг нэмэх <small>(3 хүртэл)</small></label>
       </div>
     </div>
+    <div class="dbx" id="dBox" hidden></div>
     <div class="acts">
       <button class="btn ghost" id="allOk">Бүгд хэвийн</button>
       <button class="btn" id="save" disabled>Хадгалах</button>
@@ -286,12 +288,74 @@ h3{font-size:17px;margin:26px 0 10px}
     <p class="lnk">Хариуцагч нэгж бүрт өөрийн хэсгийн холбоосыг өгнө: аппын холбоосын ард <code>#zasvar-mt</code>, <code>#zasvar-tsakhilgaan</code>, <code>#zasvar-aj-akhui</code> гэж нэмэхэд шууд тэр хэсэг нээгдэнэ.</p>
   </section>
 
+<style>
+.dbx{margin-top:18px;border:1.5px dashed var(--line);border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.dbx b{font-family:Montserrat}.dbx .m{font-size:14px;color:var(--mut)}
+.dbx.ok{border-style:solid;border-color:var(--ok);background:var(--okb)}
+.bseg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.bseg button{min-height:42px;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:0 16px;font-weight:600}
+.bseg button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.bcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:6px}
+.bcard .h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:700}
+.bcard .c{white-space:pre-wrap;background:var(--blue2);border-radius:10px;padding:10px 12px;font-size:15px}
+.tpill{font-size:12px;border-radius:999px;padding:2px 10px;font-weight:700;background:var(--blue2);color:var(--blue);white-space:nowrap}
+.rp{display:grid;gap:4px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px}
+.rp label{display:flex;gap:10px;align-items:center;min-height:36px;font-size:15px}
+.rp input{width:20px;height:20px}
+.ack{font-size:13px;display:flex;flex-wrap:wrap;gap:4px}
+.ack span{border-radius:999px;padding:1px 9px;background:var(--badb);color:var(--bad)}.ack span.y{background:var(--okb);color:var(--ok)}
+.st-bad{color:var(--bad);font-weight:700}.st-soon{color:#a77600;font-weight:700}.st-ok{color:var(--ok);font-weight:700}
+.hint{font-size:13px;color:var(--mut);margin:4px 0 0}
+</style>
+  <section id="v-brief" hidden>
+    <div class="wk-head"><h2>ХАБЭА зааварчилгаа</h2></div>
+    <div class="bseg" id="bSeg">
+      <button data-b="mine" aria-pressed="true">Миний танилцах <span class="bdg" id="brBdg2" hidden></span></button>
+      <button data-b="new" aria-pressed="false">Зааварчилгаа бүртгэх</button>
+      <button data-b="list" aria-pressed="false">Бүртгэл</button>
+      <button data-b="due" aria-pressed="false">Хугацаа, сануулга</button>
+    </div>
+    <div id="bMine" class="iss"></div>
+    <div id="bNew" class="card" hidden>
+      <div class="row">
+        <label class="fld"><span>Зааварчилгааны төрөл</span><select id="bType"></select></label>
+        <label class="fld"><span>Огноо</span><input type="date" id="bDate"></label>
+        <label class="fld"><span>Хэлтэс / нэгж</span><select id="bDept"></select></label>
+      </div>
+      <p class="hint" id="bHint"></p>
+      <label class="fld" style="margin-top:12px"><span>Сэдэв</span><input type="text" id="bTopic" maxlength="150" placeholder="Жишээ: Цахилгаан хэрэгслийн аюулгүй ажиллагаа"></label>
+      <label class="fld" style="margin-top:12px"><span>Зааварчилгааны агуулга (ажилтан үүнийг уншаад танилцана)</span><textarea id="bText" rows="5" maxlength="4000" placeholder="Товч, тодорхой бичнэ. Жишээ: 1) Ажлын өмнө тээврийн хэрэгслийн тоормос, гэрлийг шалгана. 2) ..."></textarea></label>
+      <div class="fld" style="margin-top:12px"><span>Хэнд өгсөн бэ — аппад бүртгэлтэй ажилтнууд (тэд «Танилцсан» гэж баталгаажуулна)</span>
+        <input type="text" id="bSearch" placeholder="Нэрээр хайх…" style="margin:6px 0">
+        <div class="rp" id="bPick"></div>
+        <div class="acts" style="margin-top:6px"><button class="btn ghost" id="bAll" style="min-height:38px">Бүгдийг сонгох</button><button class="btn ghost" id="bNone" style="min-height:38px">Цэвэрлэх</button></div>
+      </div>
+      <label class="fld" style="margin-top:12px"><span>Аппад бүртгэлгүй ажилтнууд (мөр бүрт нэг нэр; жолооч, үйлчлэгч г.м.)</span><textarea id="bExtra" rows="3" placeholder="Б.Бат — жолооч&#10;Д.Сараа — үйлчлэгч"></textarea></label>
+      <label style="display:flex;gap:10px;align-items:center;margin-top:8px;font-size:15px"><input type="checkbox" id="bExtraAck" style="width:20px;height:20px"> Бүртгэлгүй ажилтнууд биечлэн танилцаж, цаасан дээр гарын үсэг зурсан</label>
+      <div class="acts"><button class="btn" id="bSave">Бүртгэх</button></div>
+    </div>
+    <div id="bList" hidden>
+      <div class="uf" id="bFilt"></div>
+      <div class="iss" id="bItems"></div>
+    </div>
+    <div id="bDue" hidden>
+      <div class="sum" id="bSum"></div>
+      <div class="card scroll"><table class="stack" id="bTab"></table></div>
+      <p class="hint">Давтан зааварчилгааг жилд 1 удаа өгнө (3.2.8). 30 хоногийн дотор хугацаа нь дуусах ажилтныг шараар, хугацаа хэтэрсэн эсвэл огт аваагүйг улаанаар харуулна.</p>
+    </div>
+  </section>
+
   <section id="v-guide" hidden>
     <div class="sos">
       <h2>Яаралтай үед залгах дугаар</h2>
       <div><b>101</b><span>Гал, аврах</span></div>
       <div><b>102</b><span>Цагдаа</span></div>
       <div><b>103</b><span>Түргэн тусламж</span></div>
+    </div>
+    <div class="card scroll" style="margin-bottom:14px">
+      <h3 style="margin:0 0 10px;font-size:18px">3.2.8. ХАБЭА-н зааварчилгааг өгөх журам</h3>
+      <table class="stack"><thead><tr><th>№</th><th>Зааварчилгаа</th><th>Давтамж</th><th>Хэн өгөх</th><th>Хэнд өгөх</th><th>Тайлбар</th></tr></thead><tbody id="gTab"></tbody></table>
+      <p class="hint">«Зааварчилгаа» табаас зааварчилгаа өгснөө бүртгэж, ажилтнууд цахимаар танилцсанаа баталгаажуулна.</p>
     </div>
     <div class="gd">
       <div class="card"><h3><i><svg viewBox="0 0 24 24" fill="#fff"><path d="M13 2 5 13h6l-1 9 8-11h-6z"/></svg></i>Цахилгааны аюулгүй байдал</h3><ul>
@@ -458,6 +522,7 @@ function renderMiss(){
   el.innerHTML=`<div class="hd"><h2>Өнөөдөр бөглөөгүй хэлтэс · ${esc(md(today))}</h2><button class="btn ghost" id="cpMiss" style="min-height:40px">Сануулга хуулах</button></div><div class="mgrid">${col("am","Өглөө (09:30 хүртэл)")}${h>=12?col("pm","Орой (гарахаас өмнө)"):`<div><h4>Орой</h4><div style="font-size:14px;color:var(--mut)">Оройн шалгалт ажлын төгсгөлд нээгдэнэ</div></div>`}</div>`;
 }
 function renderFill(){
+  renderDailyBox();
   renderMiss();
   $("fDate").value=S.date;
   $("fDept").innerHTML=depts.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("");
@@ -500,7 +565,59 @@ function renderReport(){
   $("rTab").innerHTML=`<thead><tr><th>Огноо</th><th>Ээлж</th><th>Хэлтэс</th><th>Асуудалтай зүйл</th><th>Тайлбар</th><th>Шалгасан</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${esc(md(r.day))}</td><td>${SH[r.s]}</td><td>${esc(r.d.name)}</td><td style="text-align:left">${r.c.items.map((v,i)=>v?"":esc(ITEMS[i])).filter(Boolean).join("; ")}</td><td style="text-align:left">${esc(r.c.note)}</td><td>${esc(who(r.c.by))}</td></tr>`).join("")||`<tr><td colspan="6">Энэ долоо хоногт асуудал бүртгэгдээгүй байна.</td></tr>`}</tbody>`;
 }
 
-let users=[];
+let users=[],briefs=[],S3={sub:"mine",filt:"all",pick:new Set(),type:"repeat",formReady:false};
+const BT={
+ initial:{n:"Анхан шатны",freq:"1",who:"Ахлах мэргэжилтэн",to:"Шинээр ажилд орсон ажилтан",note:"Ойлгомжтой тодорхой байх"},
+ daily:{n:"Өдөр тутмын",freq:"1 (өдөр бүр)",who:"Ахлах мэргэжилтэн",to:"Жолооч, үйлчлэгч, нярав зэрэг ажилтнууд",note:"Товч тодорхой байх ба ажил эхлэхийн өмнө бичгээр өгөгдөнө"},
+ repeat:{n:"Давтан",freq:"Жилдээ",who:"Дотоод ажил хариуцсан мэргэжилтэн",to:"Нийт ажилтнуудад",note:"Сургалт хэлбэрээр"},
+ adhoc:{n:"Ээлжит бус",freq:"Тухай бүр",who:"Дотоод ажил хариуцсан мэргэжилтэн",to:"Нийт ажилтнуудад",note:"ХАБЭА журам өөрчлөгдөхөд"}};
+const DAY=864e5;
+const staff=()=>users.filter(u=>u.role==="head"||u.role==="admin").sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+const uName=id=>(users.find(u=>u.uid===id)||{}).name||names[id]||"Ажилтан";
+const myPending=()=>briefs.filter(b=>(b.recips||[]).includes(me)&&!(b.acks||{})[me]);
+function renderGuideTab(){$("gTab").innerHTML=Object.values(BT).map((t,i)=>`<tr><td>${i+1}</td><td><b>${t.n}</b></td><td>${t.freq}</td><td>${t.who}</td><td>${t.to}</td><td>${t.note}</td></tr>`).join("")}
+function renderDailyBox(){
+  const el=$("dBox");if(S.shift!=="am"||!depts.length){el.hidden=true;return}el.hidden=false;
+  const td=briefs.filter(b=>b.type==="daily"&&b.date===S.date&&b.dept===S.dept);
+  if(td.length){const b=td[0],n=(b.recips||[]).length,a=Object.keys(b.acks||{}).filter(k=>(b.recips||[]).includes(k)).length,ex=(b.extra||[]).length;
+    el.className="dbx ok";el.innerHTML=`<div><b>✓ Өдөр тутмын зааварчилгаа өгсөн</b><div class="m">${esc(b.topic)} · ${esc(b.byName||"")} · ${n?`${a}/${n} танилцсан`:""}${ex?` · бүртгэлгүй ${ex} хүн`:""}</div></div><button class="btn ghost" data-go="list">Харах</button>`}
+  else{el.className="dbx";el.innerHTML=`<div><b>Өдөр тутмын зааварчилгаа</b><div class="m">Жолооч, үйлчлэгч, нярав нарт ажил эхлэхийн өмнө бичгээр өгнө (3.2.8). Өнөөдөр бүртгэгдээгүй байна.</div></div><button class="btn" data-go="daily">Бүртгэх</button>`}
+}
+function setupForm(type,dept){
+  S3.type=type||S3.type;$("bType").innerHTML=Object.entries(BT).map(([k,t])=>`<option value="${k}">${t.n}</option>`).join("");$("bType").value=S3.type;
+  $("bDate").value=S.date||today;$("bDept").innerHTML=`<option value="">— Бүх байгууллага —</option>`+depts.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("");$("bDept").value=dept||"";
+  $("bTopic").value="";$("bText").value="";$("bExtra").value="";$("bExtraAck").checked=false;S3.pick=new Set();
+  if(S3.type==="daily"){try{const p=JSON.parse(localStorage.getItem("habea.daily")||"{}");(p.uids||[]).forEach(u=>S3.pick.add(u));$("bExtra").value=(p.extra||[]).join("\n");$("bTopic").value=p.topic||"Өдөр тутмын ХАБЭА зааварчилгаа";$("bText").value=p.text||""}catch(e){}}
+  if(S3.type==="repeat")$("bTopic").value="Жилийн давтан ХАБЭА зааварчилгаа";
+  bHint();renderPick();S3.formReady=true;
+}
+function bHint(){const t=BT[$("bType").value];$("bHint").textContent=t?`Давтамж: ${t.freq} · Хэн өгөх: ${t.who} · Хэнд: ${t.to} · ${t.note}`:""}
+function renderPick(){const q=$("bSearch").value.trim().toLowerCase();
+  $("bPick").innerHTML=staff().filter(u=>!q||String(u.name+" "+u.email).toLowerCase().includes(q)).map(u=>`<label><input type="checkbox" data-u="${esc(u.uid)}" ${S3.pick.has(u.uid)?"checked":""}> ${esc(u.name||"")} <span class="m" style="font-size:13px;color:var(--mut)">${esc(u.email||"")}</span></label>`).join("")||'<div class="m">Бүртгэлтэй ажилтан алга</div>'}
+function bCard(b,mine){const t=BT[b.type]||{n:b.type},rc=b.recips||[],ak=b.acks||{};
+  return `<div class="bcard"><div class="h"><span>${esc(b.topic)}</span><span class="tpill">${t.n}</span></div>
+  <div class="m" style="font-size:13px;color:var(--mut)">${esc(b.date)} · өгсөн: ${esc(b.byName||"")}${b.dept?" · "+esc(dName(b.dept)):""}</div>
+  ${b.text?`<div class="c">${esc(b.text)}</div>`:""}
+  ${mine?`<div class="acts" style="margin-top:4px"><button class="btn" data-ack="${esc(b.id)}">✓ Танилцсан</button></div>`:
+  `<div class="ack">${rc.map(u=>`<span class="${ak[u]?"y":""}">${ak[u]?"✓":"…"} ${esc(uName(u))}</span>`).join("")}${(b.extra||[]).map(n=>`<span class="${b.extraAck?"y":""}">${b.extraAck?"✓":"…"} ${esc(n)} (цаасаар)</span>`).join("")}</div>
+  <div class="m" style="font-size:13px;color:var(--mut)">${Object.keys(ak).filter(k=>rc.includes(k)).length}/${rc.length} цахимаар танилцсан</div>`}</div>`}
+function dueRows(){const now=Date.now();return staff().map(u=>{
+  const mine=t=>briefs.filter(b=>b.type===t&&(b.acks||{})[u.uid]).map(b=>b.acks[u.uid]);
+  const ini=mine("initial"),rep=mine("repeat"),last=rep.length?Math.max(...rep):0,next=last?last+365*DAY:0;
+  const pend=briefs.filter(b=>(b.recips||[]).includes(u.uid)&&!(b.acks||{})[u.uid]).length;
+  const st=!last||next<now?"bad":next-now<30*DAY?"soon":"ok";return {u,ini:ini.length?Math.min(...ini):0,last,next,pend,st}})}
+const dstr=t=>t?ymd(new Date(t)):"—";
+function renderBrief(){
+  for(const b of $("bSeg").children)b.setAttribute("aria-pressed",b.dataset.b===S3.sub);
+  $("bMine").hidden=S3.sub!=="mine";$("bNew").hidden=S3.sub!=="new";$("bList").hidden=S3.sub!=="list";$("bDue").hidden=S3.sub!=="due";
+  if(S3.sub==="mine"){const p=myPending();$("bMine").innerHTML=p.map(b=>bCard(b,true)).join("")||'<div class="card" style="text-align:center;color:var(--mut)">✓ Танилцах шинэ зааварчилгаа алга</div>'}
+  else if(S3.sub==="new"){if(!S3.formReady)setupForm();else renderPick()}
+  else if(S3.sub==="list"){$("bFilt").innerHTML=[["all","Бүгд"],...Object.entries(BT).map(([k,t])=>[k,t.n])].map(([k,l])=>`<button data-f="${k}" aria-pressed="${S3.filt===k}">${l}</button>`).join("");
+    $("bItems").innerHTML=briefs.filter(b=>S3.filt==="all"||b.type===S3.filt).map(b=>bCard(b,false)).join("")||'<div class="card" style="text-align:center;color:var(--mut)">Бүртгэл алга</div>'}
+  else{const rs=dueRows(),c=k=>rs.filter(r=>r.st===k).length,noIni=rs.filter(r=>!r.ini).length;
+    $("bSum").innerHTML=`<div><b style="color:var(--bad)">${c("bad")}</b><span>Давтан зааварчилгаа хэтэрсэн / аваагүй</span></div><div><b style="color:#a77600">${c("soon")}</b><span>30 хоногт дуусах</span></div><div><b style="color:${noIni?"var(--bad)":"var(--ok)"}">${noIni}</b><span>Анхан шатны зааварчилгаа аваагүй</span></div>`;
+    $("bTab").innerHTML=`<thead><tr><th>Ажилтан</th><th>Анхан шатны</th><th>Сүүлийн давтан</th><th>Дараагийн давтан</th><th>Танилцаагүй</th></tr></thead><tbody>${rs.sort((a,b)=>({bad:0,soon:1,ok:2}[a.st]-{bad:0,soon:1,ok:2}[b.st])).map(r=>`<tr><td style="text-align:left">${esc(r.u.name||"")}</td><td class="${r.ini?"st-ok":"st-bad"}">${r.ini?dstr(r.ini):"Аваагүй"}</td><td>${dstr(r.last)}</td><td class="st-${r.st}">${r.last?dstr(r.next):"Аваагүй"}</td><td>${r.pend||""}</td></tr>`).join("")}</tbody>`}
+}
 const RL={pending:"Хүлээгдэж буй",head:"Ажилтан",admin:"Админ",blocked:"Хаасан"};
 const SEED=[["r501","501 · Бүтээмжийн менежер"],["r502","502 · Төлөвлөлт судалгааны хэлтэс"],["r503","503 · Зураг төслийн хяналтын хэлтэс"],["r504","504 · Хууль, дотоод хяналтын хэлтэс"],["r505","505 · Санхүү, аж ахуйн хэлтэс"],["r505a","505-А · Мэдээллийн технологийн хэлтэс (Удирдлага)"],["r507","507 · Газрын дарга"],["r510","510 · Барилга захиалагчийн хяналтын хэлтэс"],["r511","511 · Ерөнхий инженер"],["r512","512 · Сургалтын өрөө"],["r516","516 · Барилга захиалагчийн хяналтын хэлтсийн дарга"],["zakhirgaa","523 · Захиргааны хэлтэс"],["r524","524 · Мэдээллийн технологийн хэлтэс"]].map(([id,name])=>({id,name}));
 function renderSet(){
@@ -536,14 +653,15 @@ async function setIssue(id,st){
   try{await db.collection("issues").doc(id).set({...strip(x),status:st,fix,updAt:Date.now(),updBy:me||"",updByName:myName});toast(st==="done"?"Шийдсэн гэж тэмдэглэлээ":"Хүлээж авлаа");notify(st,[id])}catch(e){toast("Хадгалж чадсангүй")}
 }
 function routeHash(){
-  const h=(location.hash||"").slice(1),m={bogluh:"fill",doloo:"week",tailan:"report",zasvar:"fix",zaavar:"guide"};
+  const h=(location.hash||"").slice(1),m={bogluh:"fill",doloo:"week",tailan:"report",zasvar:"fix",zaavar:"guide",zaavarchilgaa:"brief"};
   if(h.startsWith("zasvar")){S.view="fix";const u=h.slice(7);S2.unit=UNITS[u]?u:"all"}else if(m[h])S.view=m[h];
 }
 function render(){
   for(const b of $("tabs").children)b.setAttribute("aria-selected",b.dataset.v===S.view);
-  for(const v of["fill","week","report","fix","guide","set"])$("v-"+v).hidden=v!==S.view;
+  for(const v of["fill","week","report","fix","brief","guide","set"])$("v-"+v).hidden=v!==S.view;
   if(!depts.some(d=>d.id===S.dept))S.dept=(depts[0]&&depts[0].id)||"";
-  if(S.view==="fill")renderFill();else if(S.view==="week")renderWeek();else if(S.view==="report")renderReport();else if(S.view==="set")renderSet();else if(S.view==="fix")renderFix();
+  if(S.view==="fill")renderFill();else if(S.view==="week")renderWeek();else if(S.view==="report")renderReport();else if(S.view==="set")renderSet();else if(S.view==="fix")renderFix();else if(S.view==="brief")renderBrief();else if(S.view==="guide")renderGuideTab();
+  const mp=myPending().length;$("brBdg").hidden=!mp;$("brBdg").textContent=mp;$("brBdg2").hidden=!mp;$("brBdg2").textContent=mp;
   const open=issues.filter(x=>x.status!=="done").length;$("fixBdg").hidden=!open;$("fixBdg").textContent=open;
 }
 
@@ -551,6 +669,26 @@ async function saveDepts(list){
   try{await db.doc("config/main").set({depts:list});toast("Хадгаллаа")}catch(e){toast("Хадгалж чадсангүй: зөвхөн админ өөрчилнө")}
 }
 
+$("bSeg").onclick=e=>{const b=e.target.closest("button[data-b]");if(!b)return;S3.sub=b.dataset.b;if(S3.sub==="new")S3.formReady=false;renderBrief()};
+$("dBox").onclick=e=>{const b=e.target.closest("button[data-go]");if(!b)return;S.view="brief";if(b.dataset.go==="daily"){S3.sub="new";S3.formReady=false;render();setupForm("daily",S.dept)}else{S3.sub="list";S3.filt="daily";render()}scrollTo(0,0)};
+$("bType").onchange=()=>{S3.type=$("bType").value;bHint()};
+$("bSearch").oninput=renderPick;
+$("bPick").onchange=e=>{const u=e.target.dataset.u;if(!u)return;e.target.checked?S3.pick.add(u):S3.pick.delete(u)};
+$("bAll").onclick=()=>{staff().forEach(u=>S3.pick.add(u.uid));renderPick()};
+$("bNone").onclick=()=>{S3.pick.clear();renderPick()};
+$("bFilt").onclick=e=>{const b=e.target.closest("button[data-f]");if(!b)return;S3.filt=b.dataset.f;renderBrief()};
+$("bMine").onclick=async e=>{const b=e.target.closest("button[data-ack]");if(!b)return;b.disabled=true;
+  try{await db.doc("briefings/"+b.dataset.ack).update({["acks."+me]:Date.now()});toast("Танилцсан гэж баталгаажлаа")}catch(x){b.disabled=false;toast("Хадгалж чадсангүй")}};
+$("bSave").onclick=async()=>{
+  const type=$("bType").value,topic=$("bTopic").value.trim(),text=$("bText").value.trim(),extra=$("bExtra").value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,60),recips=[...S3.pick].slice(0,300);
+  if(!topic){toast("Сэдвээ бичнэ үү");return}if(!recips.length&&!extra.length){toast("Хэнд өгснөө сонгоно уу");return}
+  const id=`${$("bDate").value||today}_${type}_${Date.now().toString(36)}`,now=Date.now();
+  const doc={type,date:$("bDate").value||today,dept:$("bDept").value,topic:topic.slice(0,150),text:text.slice(0,4000),recips,extra,extraAck:$("bExtraAck").checked,acks:{},by:me,byName:myName,at:now};
+  if(recips.includes(me))doc.acks[me]=now;
+  $("bSave").disabled=true;
+  try{await db.doc("briefings/"+id).set(doc);if(type==="daily")try{localStorage.setItem("habea.daily",JSON.stringify({uids:recips,extra,topic,text}))}catch(_){}
+    toast("Зааварчилгаа бүртгэгдлээ");S3.sub="list";S3.filt=type;S3.formReady=false;renderBrief()}catch(x){toast("Хадгалж чадсангүй")}
+  $("bSave").disabled=false};
 $("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.view=b.dataset.v;render()};
 $("fDate").onchange=e=>{S.date=e.target.value||today;subWeek();loadForm();render()};
 $("fDept").onchange=e=>{S.dept=e.target.value;store.set("habea.dept",S.dept);loadForm();render()};
@@ -648,7 +786,11 @@ async function start(u,prof){
   render();
   canEdit=prof.role==="admin";if(prof.name)myName=prof.name;names[me]=myName;$("meName").textContent=myName+" · "+u.email;
   $("setTab").hidden=!canEdit;
-  if(canEdit)db.collection("users").onSnapshot(sn=>{users=sn.docs.map(d=>({...d.data(),uid:d.id}));if(S.view==="set")renderSet();const p=users.filter(x=>x.role==="pending").length;$("setTab").innerHTML="Тохиргоо"+(p?` <span class="bdg">${p}</span>`:"")},e=>{});
+  db.collection("users").onSnapshot(sn=>{users=sn.docs.map(d=>({...d.data(),uid:d.id}));if(S.view==="set")renderSet();if(S.view==="brief"&&S3.sub!=="new")renderBrief();if(S.view==="brief"&&S3.sub==="new")renderPick();
+    if(canEdit){const p=users.filter(x=>x.role==="pending").length;$("setTab").innerHTML="Тохиргоо"+(p?` <span class="bdg">${p}</span>`:"")}},e=>{});
+  db.collection("briefings").orderBy("at","desc").limit(500).onSnapshot(sn=>{briefs=sn.docs.map(d=>({...d.data(),id:d.id}));
+    if(S.view==="brief"&&S3.sub!=="new")renderBrief();else if(S.view==="fill")renderDailyBox();
+    const mp=myPending().length;$("brBdg").hidden=!mp;$("brBdg").textContent=mp;$("brBdg2").hidden=!mp;$("brBdg2").textContent=mp},e=>{});
   db.doc("config/main").onSnapshot(s=>{
     const v=s.exists?s.data():null;depts=(v&&Array.isArray(v.depts))?v.depts.filter(d=>d&&d.id):[];
     if(!depts.length)note(canEdit?"Эхлээд “Тохиргоо” хэсэгт хэлтсүүдээ нэмнэ үү.":"Хэлтсийн жагсаалт хоосон байна. Админд хандана уу.");else if(Object.keys(checks).length||weekKey)note("");
