@@ -18,7 +18,7 @@
    PICTURE: 8 мөртэй шалгах карт; долоо хоногийн хүснэгт нь цаасны хэлбэртэй
    COLOUR+TYPE: байгууллагын цэнхэр, каскны шар, хэвийн=ногоон, асуудал=улаан; Montserrat гарчиг + Inter
    LAYOUT: дээр таб, нэг багана маягт, доор нь хүснэгт; утсанд нэг багана */
-:root{color-scheme:light dark;--bg:light-dark(#f4f7fc,#0c1526);--card:light-dark(#fff,#13203a);--ink:light-dark(#0f1d35,#e8eefa);--mut:light-dark(#5b6b85,#9aabc8);--line:light-dark(#d9e2f0,#263656);--blue:light-dark(#0b4ea2,#5b9cf0);--blue2:light-dark(#e6eefb,#1a2c4e);--yel:#f5b700;--ok:light-dark(#1d8a4a,#4cc97f);--okb:light-dark(#e4f5ea,#173826);--bad:light-dark(#c62828,#ff7a7a);--badb:light-dark(#fdecec,#3d1a1f)}
+:root{color-scheme:light;--bg:light-dark(#f4f7fc,#0c1526);--card:light-dark(#fff,#13203a);--ink:light-dark(#0f1d35,#e8eefa);--mut:light-dark(#5b6b85,#9aabc8);--line:light-dark(#d9e2f0,#263656);--blue:light-dark(#0b4ea2,#5b9cf0);--blue2:light-dark(#e6eefb,#1a2c4e);--yel:#f5b700;--ok:light-dark(#1d8a4a,#4cc97f);--okb:light-dark(#e4f5ea,#173826);--bad:light-dark(#c62828,#ff7a7a);--badb:light-dark(#fdecec,#3d1a1f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -53,7 +53,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--yel);outline-offset
 .top p{margin:2px 0 0;opacity:.85;font-size:14px}
 .badge{width:46px;height:46px;flex:none}
 .tabs{display:flex;gap:4px;margin-top:16px;overflow-x:auto}
-.tabs button{border:0;background:transparent;color:#fff;opacity:.8;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:600;white-space:nowrap;min-height:44px}
+.tabs button{flex:none;border:0;background:transparent;color:#fff;opacity:.8;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:600;white-space:nowrap;min-height:44px}
 .bdg{background:#e53935;color:#fff;border-radius:999px;padding:0 7px;font-size:12px;margin-left:4px;font-weight:700}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
 </style>
@@ -65,7 +65,7 @@ button{cursor:pointer}:focus-visible{outline:3px solid var(--yel);outline-offset
       <h1>ХАБЭА шалгах хуудас</h1>
       <p>Хөдөлмөрийн аюулгүй ажиллагааны өдөр тутмын бүртгэл · өглөө, орой</p>
     </div>
-    <div class="me" id="meBox" hidden><span id="meName"></span><button id="logout">Гарах</button></div>
+    <div class="me" id="meBox" hidden><span id="meName"></span><button id="theme" title="Харанхуй / цайвар горим" aria-label="Горим солих">🌙</button><button id="logout">Гарах</button></div>
     <div class="avs" aria-hidden="true"><img src="av1.jpg" alt=""><img src="av2.jpg" alt=""></div>
   </div>
   <div class="wrap"><nav class="tabs" role="tablist" id="tabs" hidden>
@@ -318,6 +318,21 @@ h3{font-size:17px;margin:26px 0 10px}
 </style>
 <style>
 .ck{display:grid;gap:2px;margin:10px 0}
+.pfig{background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px;max-width:520px}
+.plan{width:100%;height:auto;display:block;font-family:Inter,sans-serif}
+.plan .bld{fill:#f4f7fc;stroke:#1c2b4a;stroke-width:3}
+.plan .rm{fill:#e6eefb;stroke:#8aa0c4;stroke-width:1}.plan .rm.hi{fill:#ffe3ec;stroke:#d81b60;stroke-width:2}
+.plan .open{fill:#f7f9fd;stroke:#c9d4e6;stroke-dasharray:3 3}.plan .cor{fill:#fff;stroke:none}
+.plan .lift{fill:#ffd54f;stroke:#1c2b4a}.plan .wc{fill:#7fd3c0;stroke:#1c2b4a}
+.plan .ex{fill:#1d8a4a;stroke:#0f5c30;stroke-width:1.5}
+.plan .no{font-size:8.5px;fill:#c2185b;font-weight:700;text-anchor:middle}
+.plan .nm{font-size:8px;fill:#1c2b4a;text-anchor:middle;font-weight:600}
+.plan .ext{font-size:9px;fill:#fff;font-weight:800;text-anchor:middle}.plan .lt{font-size:8px;fill:#1c2b4a;font-weight:800;text-anchor:middle}
+.plan .dir{font-size:11px;fill:#1c2b4a;font-weight:800;text-anchor:middle}
+.plan .evac{fill:none;stroke:#1d8a4a;stroke-width:2.5;stroke-dasharray:6 4}.plan .evh{fill:none;stroke:#1d8a4a;stroke-width:2.5}
+.pleg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin:8px 0}
+.pleg span{display:flex;gap:6px;align-items:center}.pleg i{width:16px;height:12px;border-radius:3px;display:inline-block}
+.l-ex{background:#1d8a4a}.l-ev{border-top:3px dashed #1d8a4a;height:0!important}.l-lift{background:#ffd54f}.l-wc{background:#7fd3c0}.l-hi{background:#ffe3ec;border:2px solid #d81b60}
 .fl{display:grid;gap:8px;margin:10px 0}
 .fi{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);flex-wrap:wrap}
 .fi.rd{border-color:var(--ok);background:var(--okb)}
@@ -448,6 +463,7 @@ h3{font-size:17px;margin:26px 0 10px}
         <li>Хэлтсийн ахлагч болон ХАБЭА хариуцсан мэргэжилтэнд тэр өдөрт нь мэдэгдэнэ.</li>
         <li>Энэ аппын «Асуудалтай» тэмдэглэлд тайлбартай бүртгэнэ.</li></ol></div>
     </div>
+    <div class="card" id="gPlan" style="margin-top:14px"></div>
     <p style="font-size:13px;color:var(--mut)">Байгууллагын батлагдсан ХАБЭА-ын заавартай давхцуулан хэрэглэнэ. Заавар өөрчлөгдвөл энд шинэчилнэ.</p>
   </section>
 
@@ -645,6 +661,7 @@ const ONBOARD={n:"Анх ажилд орсон ажилтны танилцах",
  "Цахилгааны аюулгүй байдлын дүрэмтэй танилцсан.",
  "Компьютертэй ажиллах эрүүл ахуйн зөвлөмжтэй танилцсан.",
  "Осол гарвал авах арга хэмжээ, яаралтай дугаар (101, 102, 103)-ыг мэдсэн.",
+ "5-р давхрын план: өрөө, шат, гарцын байршилтай танилцсан.",
  "Өглөө, орой ХАБЭА шалгах хуудас бөглөх журамтай танилцсан."]};
 const SPECIAL={
  narav:{n:"Нярав",items:[
@@ -685,7 +702,7 @@ function renderMe(){
   const o=myOnb();
   $("meOn").innerHTML=`<div class="mh"><h2>НХОГ-ын журам, ХАБЭА-ын зааварчилгаа</h2><span class="tpill">Анх ажилд орсон ажилтан</span></div>`+(o?
     `<div class="dn" style="margin-top:10px">✓ Та ${esc(ymdhm(o.at))}-д танилцсан</div>`+filesBlock(true):
-    `<p style="margin:6px 0 0">Ажилд шинээр орсон бол доорх зүйл бүрийг уншиж, тэмдэглээд <b>«Танилцав»</b> дарна уу.${rulesUrl?` Журмын эх хувь: <a href="${esc(rulesUrl)}" target="_blank" rel="noopener">энд дарж нээнэ</a>.`:""} Дэлгэрэнгүйг «ХАБЭА заавар» табаас үзнэ.</p>`+filesBlock(false)+ckList("onboard"));
+    `<p style="margin:6px 0 0">Ажилд шинээр орсон бол доорх зүйл бүрийг уншиж, тэмдэглээд <b>«Танилцав»</b> дарна уу.${rulesUrl?` Журмын эх хувь: <a href="${esc(rulesUrl)}" target="_blank" rel="noopener">энд дарж нээнэ</a>.`:""} Дэлгэрэнгүйг «ХАБЭА заавар» табаас үзнэ.</p>`+planBlock()+filesBlock(false)+ckList("onboard"));
   const j=myProf().job,sp=$("meSp");
   if(j&&SPECIAL[j]){sp.hidden=false;const d=mySp();
     sp.innerHTML=`<div class="mh"><h2>Өдөр тутмын онцгой зааварчилгаа · ${esc(SPECIAL[j].n)}</h2><span class="tpill">${esc(today)}</span></div>`+(d?
@@ -697,6 +714,34 @@ function renderMe(){
 }
 function acksFiltered(){return acks.filter(a=>(S4.kind==="all"||a.kind===S4.kind)&&(a.kind==="onboard"||String(a.date).startsWith(S4.mon))).sort((a,b)=>b.at-a.at)}
 // ===== Журмын файл (Firestore-д хэсэгчлэн хадгална, Spark багцад багтана) ба шинэ ажилтны бүртгэл =====
+// ===== 5-р давхрын план (ХАБЭА: шат, гарц, лифт) =====
+const PLAN_SVG=(()=>{
+  const R=(x,y,w,h,no,name,cls)=>`<g><rect x="${x}" y="${y}" width="${w}" height="${h}" class="${cls||"rm"}"/>${no?`<text x="${x+w/2}" y="${y+h/2-(name?4:-3)}" class="no">${no}</text>`:""}${name?name.split("|").map((t,i)=>`<text x="${x+w/2}" y="${y+h/2+8+i*10}" class="nm">${t}</text>`).join(""):""}</g>`;
+  const east=[["№501","Бүтээмжийн|менежер"],["№502","Төлөвлөлт,|судалгаа"],["№503","Зураг төсөл"],["№504","Хууль, дотоод|хяналт"],["№505","Санхүү,|аж ахуй"],["№505-А","МТ|(удирдлага)"],["№507","Газрын|дарга"]];
+  return `<svg viewBox="0 0 400 590" role="img" aria-label="5-р давхрын план: өрөө, шат, гарц, лифтийн байршил" class="plan">
+  <text x="200" y="18" class="dir">▲ Хойд зүг</text><text x="200" y="584" class="dir">▼ Урд зүг</text>
+  <rect x="60" y="50" width="260" height="490" class="bld"/>
+  <rect x="200" y="22" width="50" height="28" class="ex"/><text x="225" y="40" class="ext">ШАТ</text>
+  ${R(60,50,70,62,"№523","Захиргааны|хэлтэс")}${R(130,50,70,62,"№524","МТ хэлтэс")}
+  <rect x="200" y="50" width="50" height="62" class="cor"/>
+  ${R(250,50,70,62,"№509","Нярав|(агуулах)","rm hi")}
+  ${east.map((r,i)=>R(250,112+i*52,70,52,r[0],r[1])).join("")}
+  <rect x="60" y="112" width="85" height="364" class="open"/><text x="102" y="300" class="nm" transform="rotate(-90 102 300)">Ажлын нээлттэй талбай</text>
+  <rect x="200" y="112" width="50" height="364" class="cor"/><text x="240" y="430" class="nm" transform="rotate(-90 240 430)">Коридор</text>
+  ${R(145,150,55,26,"","","lift")}<text x="172" y="167" class="lt">ЛИФТ ✕</text>
+  <rect x="145" y="176" width="55" height="26" class="ex"/><text x="172" y="193" class="ext">ШАТ</text>
+  ${R(145,202,55,40,"","Ариун|цэвэр","wc")}${R(145,242,55,60,"","Үйлчилгээ|өрөө")}${R(145,302,55,40,"","Ариун|цэвэр","wc")}
+  <rect x="145" y="342" width="55" height="26" class="ex"/><text x="172" y="359" class="ext">ШАТ</text>
+  ${R(145,368,55,26,"","","lift")}<text x="172" y="385" class="lt">ЛИФТ ✕</text>
+  ${R(60,476,70,32,"№516","БЗХ-ын дарга")}${R(130,476,50,32,"№512","Сургалт")}${R(130,508,50,32,"№511","Ер. инженер")}${R(180,476,140,64,"№510","Барилга захиалагчийн|хяналтын хэлтэс")}
+  <rect x="60" y="508" width="70" height="32" class="open"/>
+  <rect x="60" y="540" width="80" height="26" class="ex"/><text x="100" y="557" class="ext">ШАТ</text>
+  <path d="M225 290 V60 M225 290 V188 H202 M225 300 V354 H202" class="evac"/>
+  <path d="M220 66 l5 -10 l5 10 M206 183 l-6 5 l6 5 M206 349 l-6 5 l6 5" class="evh"/>
+  </svg>`})();
+const PLAN_LEGEND=`<div class="pleg"><span><i class="l-ex"></i>Шат — нүүлгэн шилжүүлэх гарц</span><span><i class="l-ev"></i>Гарц руу явах зам</span><span><i class="l-lift"></i>Лифт — галын үед ашиглахгүй</span><span><i class="l-wc"></i>Ариун цэвэр</span><span><i class="l-hi"></i>№509 Нярав (агуулах)</span></div>`;
+function planBlock(){return `<div class="pw"><h3 style="margin:14px 0 6px">5-р давхрын план</h3><div class="pfig">${PLAN_SVG}</div>${PLAN_LEGEND}<p class="hint">Галын дохио дуугармагц хамгийн ойрын <b>ШАТ</b>-аар гарна. Лифт ашиглахгүй. 5-р давхарт 4 шат бий: хойд талд (№509-ийн дэргэд), төв хэсэгт 2, баруун урд буланд 1.</p></div>`}
+
 let dfiles=[],hires=[],opened={};
 try{opened=JSON.parse(localStorage.getItem("habea.opened")||"{}")}catch(e){}
 const CH=700000,MAXF=10*1024*1024;
@@ -766,7 +811,7 @@ const DAY=864e5;
 const staff=()=>users.filter(u=>u.role==="head"||u.role==="admin").sort((a,b)=>String(a.name).localeCompare(String(b.name)));
 const uName=id=>(users.find(u=>u.uid===id)||{}).name||names[id]||"Ажилтан";
 const myPending=()=>briefs.filter(b=>(b.recips||[]).includes(me)&&!(b.acks||{})[me]);
-function renderGuideTab(){$("gTab").innerHTML=Object.values(BT).map((t,i)=>`<tr><td>${i+1}</td><td><b>${t.n}</b></td><td>${t.freq}</td><td>${t.who}</td><td>${t.to}</td><td>${t.note}</td></tr>`).join("")}
+function renderGuideTab(){if($("gPlan")&&!$("gPlan").innerHTML)$("gPlan").innerHTML=planBlock();$("gTab").innerHTML=Object.values(BT).map((t,i)=>`<tr><td>${i+1}</td><td><b>${t.n}</b></td><td>${t.freq}</td><td>${t.who}</td><td>${t.to}</td><td>${t.note}</td></tr>`).join("")}
 function renderDailyBox(){
   const el=$("dBox");if(S.shift!=="am"||!depts.length){el.hidden=true;return}el.hidden=false;
   $("fBrief").checked=!!S.brief;el.className="dbx"+(S.brief?" ok":"");
@@ -948,6 +993,9 @@ $("dList").onchange=e=>{const i=e.target.dataset.r;if(!i)return;const v=e.target
 $("dList").onclick=e=>{const i=e.target.dataset.x;if(!i)return;const b=e.target;if(b.dataset.sure){saveDepts(depts.filter(d=>d.id!==i))}else{b.dataset.sure=1;b.textContent="Итгэлтэй юу?"}};
 
 routeHash();
+const setTheme=t=>{document.documentElement.dataset.theme=t;$("theme").textContent=t==="dark"?"☀️":"🌙";try{localStorage.setItem("habea.theme",t)}catch(_){}};
+setTheme((()=>{try{return localStorage.getItem("habea.theme")}catch(_){return null}})()||"light");
+$("theme").onclick=()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
 const CFG=window.HABEA_CONFIG||{};
 firebase.initializeApp(CFG.firebase);
 const auth=firebase.auth();
