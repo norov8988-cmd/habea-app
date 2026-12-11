@@ -181,6 +181,8 @@ select,input[type=date],input[type=text],textarea{width:100%;min-height:44px;pad
 .sbh,.sbr{display:grid;grid-template-columns:minmax(0,1fr) 88px 88px;align-items:center;gap:6px;padding:6px 12px}
 .sbh{background:var(--blue2);font-size:13px;font-weight:600;color:var(--mut)}.sbh span:not(:first-child){text-align:center}
 .sbr{border-top:1px solid var(--line);min-height:44px}.sbn{font-size:15px}
+.sbw{display:block;font-size:12px;color:var(--mut);font-weight:500}
+.sbh.sb2,.sbr.sb2{grid-template-columns:minmax(0,1fr) 88px}
 .mk{justify-self:center;min-width:64px;min-height:34px;border-radius:999px;border:0;font-weight:800;font-size:15px;display:inline-flex;gap:4px;align-items:center;justify-content:center}
 .mk small{font-weight:600;font-size:11px}
 .mk.ok{background:var(--okb);color:var(--ok)}.mk.no{background:var(--badb);color:var(--bad);cursor:pointer}.mk.wait{color:var(--mut)}
@@ -492,6 +494,13 @@ h3{font-size:17px;margin:26px 0 10px}
     <h2 style="font-size:22px;margin-bottom:6px">Журмын холбоос (заавал биш)</h2>
     <p style="color:var(--mut);margin:0 0 10px;font-size:15px">Шинэ ажилтан танилцах НХОГ-ын журмын файлын холбоос (Google Drive г.м., https://-ээр эхэлнэ).</p>
     <div class="row" style="margin-bottom:28px"><label class="fld"><span>Холбоос</span><input type="text" id="rUrl" placeholder="https://drive.google.com/..."></label><button class="btn" id="rSave">Хадгалах</button></div>
+    <h2 style="font-size:22px;margin-bottom:6px">Бөглөх ёстой ажилтан</h2>
+    <p style="color:var(--mut);margin:0 0 10px;font-size:15px">Өрөөний ахлах (өдөр бүр 2 удаа хуудас бөглөнө), нярав, архивын эрхлэгч, жолооч (өдөр бүр онцгой зааварчилгаатай танилцана). Бөглөсөн бол “Өнөөдрийн шалгалт” самбарт ✓ гарна.</p>
+    <div id="flList" class="fl"></div>
+    <div class="row" style="margin:12px 0 4px"><label class="fld"><span>Овог нэр</span><input type="text" id="flName" placeholder="Жишээ: Г.Анхбаяр"></label>
+      <label class="fld"><span>Үүрэг</span><select id="flKind"><option value="head">Өрөөний ахлах</option><option value="narav">Нярав</option><option value="arkhiv">Архивын эрхлэгч</option><option value="jolooch">Жолооч</option></select></label></div>
+    <div class="row" style="margin-bottom:28px"><label class="fld" id="flDeptW"><span>Өрөө / хэлтэс</span><select id="flDept"></select></label>
+      <label class="fld"><span>Ажлын имэйл</span><input type="email" id="flEmail" placeholder="g.ankhbayar@invest.ub.gov.mn"></label><button class="btn" id="flAdd">Нэмэх</button></div>
     <h2 style="font-size:22px;margin-bottom:6px">Хэлтсүүд</h2>
     <p style="color:var(--mut);margin:0 0 14px;font-size:15px">Энд нэмсэн хэлтэс бүх ахлагчийн жагсаалтад гарна. Шалгах 8 зүйл цаасан хуудастай адил.</p>
     <ul id="dList" class="items"></ul>
@@ -562,7 +571,14 @@ const hm=t=>{const d=new Date(t);return `${pad(d.getHours())}:${pad(d.getMinutes
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 let db=null,user=null,me=null,canEdit=false;
-let depts=[],checks={},names={};
+let depts=[],checks={},names={},fillers=[];
+// ===== Бөглөх ёстой ажилтан: нэр, үүрэг, өрөө, имэйл =====
+const FK={head:"Өрөөний ахлах",narav:"Нярав",arkhiv:"Архивын эрхлэгч",jolooch:"Жолооч"};
+const lc=x=>String(x||"").trim().toLowerCase();
+// Имэйлээр аппын бүртгэлтэй хэрэглэгчийг олно
+const fUser=f=>f.email?(typeof users!=="undefined"?users:[]).find(u=>lc(u.email)===lc(f.email)):null;
+// Онцгой албан тушаалтан өнөөдөр танилцсан эсэх (имэйл, эс бөгөөс нэрээр тааруулна)
+const fAck=f=>{const u=fUser(f);return (typeof acks!=="undefined"?acks:[]).find(a=>a.kind===f.kind&&a.date===today&&(u?a.uid===u.uid:lc(a.name)===lc(f.name)))};
 const today=ymd(new Date());
 const S={view:"fill",date:today,dept:store.get("habea.dept")||"",shift:new Date().getHours()<13?"am":"pm",ans:Array(8).fill(null),photos:[],note:"",weekOf:today,wDept:""};
 let unsubW=null,weekKey="",issues=[],S2={unit:"all",f:"act"};
@@ -617,8 +633,11 @@ function renderMiss(){
     return `<button class="mk no" data-p="${esc(d.id)}" data-s="${s}" title="${SH[s]}: шалгаагүй — дарж бөглөнө">✗</button>`};
   el.innerHTML=`<div class="hd"><h2>Өнөөдрийн шалгалт · ${esc(md(today))}</h2><button class="btn ghost" id="cpMiss" style="min-height:40px">Сануулга хуулах</button></div>
   <div class="sb"><div class="sbh"><span>Өрөө / хэлтэс</span><span>Өглөө <b>${n-m.am.length}/${n}</b></span><span>Орой <b>${h<12?"–":(n-m.pm.length)+"/"+n}</b></span></div>
-  ${depts.map(d=>`<div class="sbr"><span class="sbn">${esc(d.name)}</span>${mark(d,"am")}${mark(d,"pm")}</div>`).join("")}</div>
-  <div class="hint">✓ шалгасан (цаг) · ✗ шалгаагүй, дарж бөглөнө · – оройн шалгалт хараахан эхлээгүй</div>`;
+  ${depts.map(d=>{const hs=fillers.filter(f=>f.kind==="head"&&f.dept===d.id).map(f=>f.name);return `<div class="sbr"><span class="sbn">${esc(d.name)}${hs.length?`<small class="sbw">Ахлах: ${esc(hs.join(", "))}</small>`:""}</span>${mark(d,"am")}${mark(d,"pm")}</div>`}).join("")}</div>
+  ${(()=>{const sp=fillers.filter(f=>f.kind!=="head");if(!sp.length||!canEdit)return "";const ok=sp.filter(fAck).length;
+    return `<div class="sb" style="margin-top:12px"><div class="sbh sb2"><span>Онцгой зааварчилгаа</span><span>Өнөөдөр <b>${ok}/${sp.length}</b></span></div>${sp.map(f=>{const a=fAck(f);
+    return `<div class="sbr sb2"><span class="sbn">${esc(f.name)}<small class="sbw">${esc(FK[f.kind]||f.kind)}${fUser(f)?"":" · аппад бүртгэлгүй"}</small></span>${a?`<span class="mk ok" title="Танилцсан ${esc(hm(a.at))}">✓<small>${esc(hm(a.at))}</small></span>`:`<span class="mk no" style="cursor:default" title="Өнөөдөр танилцаагүй">✗</span>`}</div>`}).join("")}</div>`})()}
+  <div class="hint">✓ шалгасан (цаг) · ✗ шалгаагүй, дарж бөглөнө · – оройн шалгалт хараахан эхлээгүй</div>${canEdit?`<button class="btn ghost" id="goAcks" style="margin-top:10px;min-height:40px">Танилцсан, бөглөсөн бүртгэл харах →</button>`:""}`;
 }
 function renderFill(){
   renderDailyBox();
@@ -894,8 +913,18 @@ function renderBrief(){
 }
 const RL={pending:"Хүлээгдэж буй",head:"Ажилтан",admin:"Админ",blocked:"Хаасан"};
 const SEED=[["r501","501 · Бүтээмжийн менежер"],["r502","502 · Төлөвлөлт судалгааны хэлтэс"],["r503","503 · Зураг төслийн хяналтын хэлтэс"],["r504","504 · Хууль, дотоод хяналтын хэлтэс"],["r505","505 · Санхүү, аж ахуйн хэлтэс"],["r505a","505-А · Мэдээллийн технологийн хэлтэс (Удирдлага)"],["r507","507 · Газрын дарга"],["r510","510 · Барилга захиалагчийн хяналтын хэлтэс"],["r511","511 · Ерөнхий инженер"],["r512","512 · Сургалтын өрөө"],["r516","516 · Барилга захиалагчийн хяналтын хэлтсийн дарга"],["zakhirgaa","523 · Захиргааны хэлтэс"],["r524","524 · Мэдээллийн технологийн хэлтэс"]].map(([id,name])=>({id,name}));
+function renderFillers(){
+  if(document.activeElement!==$("flDept"))$("flDept").innerHTML=depts.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("");
+  $("flDeptW").hidden=$("flKind").value!=="head";
+  const ord=["head","narav","arkhiv","jolooch"];
+  $("flList").innerHTML=[...fillers].sort((a,b)=>ord.indexOf(a.kind)-ord.indexOf(b.kind)||String(a.name).localeCompare(String(b.name))).map(f=>{const u=fUser(f);
+    return `<div class="fi"><div><b>${esc(f.name)}</b> · ${esc(FK[f.kind]||f.kind)}${f.kind==="head"?" · "+esc(dName(f.dept)):""}<div class="m" style="font-size:13px;color:var(--mut)">${esc(f.email||"имэйлгүй")} · ${u?"✓ аппад бүртгэлтэй":"аппад бүртгүүлээгүй"}</div></div><button class="btn ghost" data-fx="${esc(f.id)}" style="min-height:36px">Устгах</button></div>`}).join("")||'<div class="hint">Одоогоор нэр оруулаагүй байна.</div>';
+}
+async function saveFillers(list){
+  try{await db.doc("config/main").set({fillers:list},{merge:true});toast("Хадгаллаа")}catch(e){toast("Хадгалж чадсангүй: зөвхөн админ өөрчилнө")}
+}
 function renderSet(){
-  renderFiles();
+  renderFiles();renderFillers();
   $("dSeed").hidden=depts.length>0;
   const us=[...users].sort((a,b)=>(a.role==="pending"?0:1)-(b.role==="pending"?0:1)||(b.at||0)-(a.at||0));
   $("uList").innerHTML=us.map(x=>`<div class="is ${x.role==="pending"?"":"done"}" style="opacity:1;border-left-color:${x.role==="pending"?"var(--yel)":x.role==="blocked"?"var(--bad)":"var(--ok)"}">
@@ -982,6 +1011,7 @@ $("bSave").onclick=async()=>{
   try{await db.doc("briefings/"+id).set(doc);if(type==="daily")try{localStorage.setItem("habea.daily",JSON.stringify({uids:recips,extra,topic,text}))}catch(_){}
     toast("Зааварчилгаа бүртгэгдлээ");S3.sub="list";S3.filt=type;S3.formReady=false;renderBrief()}catch(x){toast("Хадгалж чадсангүй")}
   $("bSave").disabled=false};
+document.addEventListener("click",e=>{if(e.target.id==="goAcks"){S.view="brief";S3.sub="acks";render();scrollTo(0,0)}});
 $("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.view=b.dataset.v;render()};
 $("fDate").onchange=e=>{S.date=e.target.value||today;subWeek();loadForm();render()};
 $("fDept").onchange=e=>{S.dept=e.target.value;store.set("habea.dept",S.dept);loadForm();render()};
@@ -1032,6 +1062,19 @@ $("uList").onclick=async e=>{const b=e.target.closest("button[data-ur]");if(!b)r
   try{await db.doc("users/"+b.dataset.uid).update({role:b.dataset.ur});toast("Хадгаллаа")}catch(x){toast("Хадгалж чадсангүй")}};
 $("rSave").onclick=async()=>{const u=$("rUrl").value.trim();if(u&&!/^https:\/\//.test(u)){toast("https://-ээр эхэлсэн холбоос оруулна уу");return}try{await db.doc("config/main").set({rulesUrl:u},{merge:true});toast("Хадгаллаа")}catch(x){toast("Хадгалж чадсангүй")}};
 $("dSeed").onclick=()=>saveDepts(SEED);
+$("flKind").onchange=()=>{$("flDeptW").hidden=$("flKind").value!=="head"};
+$("flAdd").onclick=async()=>{
+  const name=$("flName").value.trim(),kind=$("flKind").value,email=$("flEmail").value.trim().toLowerCase(),dept=kind==="head"?$("flDept").value:"";
+  if(!name){toast("Овог нэрээ оруулна уу");return}
+  if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){toast("Имэйл буруу байна");return}
+  if(kind==="head"&&!dept){toast("Өрөөгөө сонгоно уу");return}
+  const f={id:"f"+Date.now().toString(36),name:name.slice(0,80),kind,dept,email:email.slice(0,120)};
+  await saveFillers([...fillers,f]);
+  // Аппад бүртгэлтэй бол онцгой зааварчилгааг автоматаар тохируулна
+  const u=fUser(f);if(u&&kind!=="head"&&u.job!==kind){try{await db.doc("users/"+u.uid).update({job:kind})}catch(e){}}
+  $("flName").value="";$("flEmail").value="";
+};
+$("flList").onclick=e=>{const b=e.target.closest("[data-fx]");if(!b)return;if(b.dataset.sure){saveFillers(fillers.filter(f=>f.id!==b.dataset.fx))}else{b.dataset.sure=1;b.textContent="Итгэлтэй юу?"}};
 $("dAdd").onclick=()=>{const v=$("dNew").value.trim();if(!v)return;$("dNew").value="";saveDepts([...depts,{id:"d"+Date.now().toString(36),name:v.slice(0,80)}])};
 $("dList").onchange=e=>{const i=e.target.dataset.r;if(!i)return;const v=e.target.value.trim();if(v)saveDepts(depts.map(d=>d.id===i?{...d,name:v.slice(0,80)}:d))};
 $("dList").onclick=e=>{const i=e.target.dataset.x;if(!i)return;const b=e.target;if(b.dataset.sure){saveDepts(depts.filter(d=>d.id!==i))}else{b.dataset.sure=1;b.textContent="Итгэлтэй юу?"}};
@@ -1097,7 +1140,7 @@ async function start(u,prof){
     if(S.view==="brief"&&S3.sub!=="new")renderBrief();else if(S.view==="fill")renderDailyBox();
     const mp=myPending().length;$("brBdg").hidden=!mp;$("brBdg").textContent=mp;$("brBdg2").hidden=!mp;$("brBdg2").textContent=mp},e=>{});
   db.doc("config/main").onSnapshot(s=>{
-    const v=s.exists?s.data():null;depts=(v&&Array.isArray(v.depts))?v.depts.filter(d=>d&&d.id):[];rulesUrl=(v&&typeof v.rulesUrl==="string"&&/^https:\/\//.test(v.rulesUrl))?v.rulesUrl:"";if(document.activeElement!==$("rUrl"))$("rUrl").value=rulesUrl;
+    const v=s.exists?s.data():null;depts=(v&&Array.isArray(v.depts))?v.depts.filter(d=>d&&d.id):[];fillers=(v&&Array.isArray(v.fillers))?v.fillers.filter(f=>f&&f.id&&f.name):[];rulesUrl=(v&&typeof v.rulesUrl==="string"&&/^https:\/\//.test(v.rulesUrl))?v.rulesUrl:"";if(document.activeElement!==$("rUrl"))$("rUrl").value=rulesUrl;
     if(!depts.length)note(canEdit?"Эхлээд “Тохиргоо” хэсэгт хэлтсүүдээ нэмнэ үү.":"Хэлтсийн жагсаалт хоосон байна. Админд хандана уу.");else if(Object.keys(checks).length||weekKey)note("");
     if(!S.dirty)loadForm();render();
   },e=>note("Тохиргоо уншиж чадсангүй: "+(e&&e.message||e),true));
