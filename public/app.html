@@ -352,6 +352,8 @@ h3{font-size:17px;margin:26px 0 10px}
 .pbar{display:block;width:100%;text-align:left;margin:14px 0 0;padding:12px 16px;border-radius:14px;border:2px solid #f2a900;background:#fff5d6;color:#5a4300;font-size:15px;cursor:pointer}
 .pbar span{float:right;font-weight:800;color:var(--blue)}
 .rl{display:grid;gap:6px;margin:8px 0 18px}
+.vid{margin:10px 0 14px;text-align:center}.vid video{width:100%;max-width:300px;aspect-ratio:9/16;border-radius:14px;background:#000;display:block;margin:0 auto 6px}.vid small{color:var(--mut);font-size:13px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}.vgrid .vid{margin:0}.vgrid b{display:block;margin-bottom:6px}
 .rd{font:700 14px/1.3 Montserrat;color:var(--blue);margin-top:10px}.rd span{color:var(--mut);font-weight:500}
 .ri{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .ri b{display:block;font-size:15px}.ri small{color:var(--mut);font-size:13px}
@@ -452,6 +454,14 @@ h3{font-size:17px;margin:26px 0 10px}
       <h3 style="margin:0 0 10px;font-size:18px">3.2.8. ХАБЭА-н зааварчилгааг өгөх журам</h3>
       <table class="stack"><thead><tr><th>№</th><th>Зааварчилгаа</th><th>Давтамж</th><th>Хэн өгөх</th><th>Хэнд өгөх</th><th>Тайлбар</th></tr></thead><tbody id="gTab"></tbody></table>
       <p class="hint">«Зааварчилгаа» табаас зааварчилгаа өгснөө бүртгэж, ажилтнууд цахимаар танилцсанаа баталгаажуулна.</p>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <h3 style="margin:0 0 10px;font-size:18px">Видео зааварчилгаа</h3>
+      <div class="vgrid">
+        <div class="vid"><b>Өдөр бүрийн 8 алхам</b><video controls playsinline preload="none" poster="video/daily.jpg" src="video/daily.mp4"></video></div>
+        <div class="vid"><b>Нярав: аюулгүй агуулах</b><video controls playsinline preload="none" poster="video/narav.jpg" src="video/narav.mp4"></video></div>
+        <div class="vid"><b>Жолоочийн аюулгүй ажиллагаа</b><video controls playsinline preload="none" poster="video/jolooch.jpg" src="video/jolooch.mp4"></video></div>
+      </div>
     </div>
     <div class="gd">
       <div class="card"><h3><i><svg viewBox="0 0 24 24" fill="#fff"><path d="M13 2 5 13h6l-1 9 8-11h-6z"/></svg></i>Цахилгааны аюулгүй байдал</h3><ul>
@@ -766,8 +776,11 @@ function renderMe(){
 }
 function openKind(k){if(!KN(k))return;S5.open=k;$("mdl").hidden=false;document.body.style.overflow="hidden";renderModal();$("mBox").scrollTop=0}
 function closeModal(){S5.open=null;$("mdl").hidden=true;document.body.style.overflow="";try{history.replaceState(null,"",location.pathname+"#tanilcah")}catch(_){}}
+// ===== Видео зааварчилгаа (public/video) =====
+const VIDS={narav:{f:"narav",t:"Нярав: аюулгүй агуулах"},jolooch:{f:"jolooch",t:"Жолоочийн аюулгүй ажиллагаа"},daily:{f:"daily",t:"Өдөр бүрийн 8 алхам"}};
+const vidBlock=k=>{const v=VIDS[k];return v?`<div class="vid"><video controls playsinline preload="none" poster="video/${v.f}.jpg" src="video/${v.f}.mp4"></video><small>▶ Видео зааварчилгаа: ${esc(v.t)} — эхлээд үзээд, дараа нь доорх зүйлсийг тэмдэглэнэ.</small></div>`:""};
 function renderModal(){
-  const k=S5.open,t=KN(k),a=ackOf(k);let h=`<div class="mh"><h2>${esc(t.n)}</h2><span class="tpill">${k==="onboard"?"Нэг удаа":esc(today)}</span></div>`;
+  const k=S5.open,t=KN(k),a=ackOf(k);let h=`<div class="mh"><h2>${esc(t.n)}</h2><span class="tpill">${k==="onboard"?"Нэг удаа":esc(today)}</span></div>`+vidBlock(k);
   if(k==="onboard"&&!a&&!selfHire){
     h+=`<p style="margin:6px 0 12px">Эхлээд өөрийн мэдээллийг бүртгүүлнэ. Дараа нь журам, план, аюулгүй ажиллагааны зааварчилгаатай танилцана.</p>
     <div class="row"><label class="fld"><span>Овог нэр</span><input type="text" id="sName" value="${esc(myProf().name||myName)}"></label><label class="fld"><span>Албан тушаал</span><input type="text" id="sPos" placeholder="Жишээ: Мэргэжилтэн"></label></div>
