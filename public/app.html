@@ -248,7 +248,7 @@ h3{font-size:17px;margin:26px 0 10px}
   <section id="v-week" hidden>
     <div class="wk-head">
       <h2 id="wTitle"></h2>
-      <div class="nav"><button id="wPrev" aria-label="Өмнөх долоо хоног">‹</button><button id="wNow">Энэ долоо хоног</button><button id="wNext" aria-label="Дараагийн долоо хоног">›</button></div>
+      <button class="btn" id="wXlsx" style="min-height:40px">⬇ Excel татах</button><div class="nav"><button id="wPrev" aria-label="Өмнөх долоо хоног">‹</button><button id="wNow">Энэ долоо хоног</button><button id="wNext" aria-label="Дараагийн долоо хоног">›</button></div>
     </div>
     <div class="sum" id="wSum"></div>
     <div class="card scroll"><table id="wAll"></table></div>
@@ -260,7 +260,7 @@ h3{font-size:17px;margin:26px 0 10px}
 
   <section id="v-report" hidden>
     <div class="wk-head"><h2 id="rTitle"></h2>
-      <div class="acts" style="margin:0"><button class="btn ghost" id="cpTxt">Тайлан хуулах</button><button class="btn ghost" id="cpTsv">Excel-д хуулах</button></div></div>
+      <div class="acts" style="margin:0"><button class="btn ghost" id="cpTxt">Тайлан хуулах</button><button class="btn ghost" id="cpTsv">Excel-д хуулах</button><button class="btn" id="rXlsx">⬇ Excel татах</button></div></div>
     <div class="card scroll"><table class="stack" id="rTab"></table></div>
     <p style="font-size:13px;color:var(--mut)">“Excel-д хуулах” дарснаа Excel-ийн хоосон хуудсанд Ctrl+V хийхэд долоо хоногийн бүх бүртгэл баганаар буух болно.</p>
   </section>
@@ -430,7 +430,7 @@ h3{font-size:17px;margin:26px 0 10px}
       <div class="row" style="margin-bottom:12px">
         <label class="fld" style="max-width:200px"><span>Сар</span><input type="month" id="aMon"></label>
         <label class="fld" style="max-width:260px"><span>Төрөл</span><select id="aKind"></select></label>
-        <button class="btn ghost" id="aCopy">Excel-д хуулах</button>
+        <button class="btn ghost" id="aCopy">Excel-д хуулах</button><button class="btn" id="aXlsx">⬇ Excel татах</button>
       </div>
       <div id="aTab" class="rl"></div>
       <h3>Өнөөдөр танилцаагүй онцгой албан тушаалтан</h3><div id="aMiss"></div>
@@ -605,7 +605,9 @@ const fUser=f=>f.email?(typeof users!=="undefined"?users:[]).find(u=>lc(u.email)
 // Онцгой албан тушаалтан өнөөдөр танилцсан эсэх (имэйл, эс бөгөөс нэрээр тааруулна)
 const fAck=f=>{const u=fUser(f);return (typeof acks!=="undefined"?acks:[]).find(a=>a.kind===f.kind&&a.date===today&&(u?a.uid===u.uid:lc(a.name)===lc(f.name)))};
 const today=ymd(new Date());
-const S={view:"fill",date:today,dept:store.get("habea.dept")||"",shift:new Date().getHours()<13?"am":"pm",ans:Array(8).fill(null),photos:[],note:"",weekOf:today,wDept:""};
+// Бүртгэл 2026-12-14-нөөс эхэлнэ: түүнээс өмнөх (туршилтын) бүртгэлийг тооцохгүй
+const START="2026-12-14";const ymdOk=d=>String(d||"")>=START;const atOk=t=>ymd(new Date(t))>=START;
+const S={view:"fill",date:today<START?START:today,dept:store.get("habea.dept")||"",shift:new Date().getHours()<13?"am":"pm",ans:Array(8).fill(null),photos:[],note:"",weekOf:today<START?START:today,wDept:""};
 let unsubW=null,weekKey="",issues=[],S2={unit:"all",f:"act"};
 
 const note=(t,err)=>{const n=$("note");if(!t){n.hidden=true;return}n.hidden=false;n.textContent=t;n.className="msg"+(err?" err":"")};
@@ -628,7 +630,7 @@ function subWeek(){
   if(unsubW)unsubW();checks={};
   const t=setTimeout(()=>note("Мэдээлэл ачаалахад удаж байна. Интернэтээ шалгана уу.",true),10000);
   unsubW=db.collection("checks").where("date",">=",wd[0]).where("date","<=",wd[wd.length-1]).onSnapshot(snap=>{
-    clearTimeout(t);const o={};for(const d of snap.docs){const v=d.data();if(v&&v.date)o[key(v.date,v.dept,v.shift)]=v;if(v.by&&v.byName)names[v.by]=v.byName}
+    clearTimeout(t);const o={};for(const d of snap.docs){const v=d.data();if(v&&v.date&&ymdOk(v.date))o[key(v.date,v.dept,v.shift)]=v;if(v.by&&v.byName)names[v.by]=v.byName}
     checks=o;if(depts.length)note("");if(!S.dirty)loadForm();render();
   },e=>{clearTimeout(t);note("Мэдээлэл уншиж чадсангүй: "+(e&&e.message||e),true)});
 }
@@ -667,7 +669,7 @@ function renderMiss(){
 function renderFill(){
   renderDailyBox();
   renderMiss();
-  $("fDate").value=S.date;
+  $("fDate").value=S.date;$("fDate").min=START;
   $("fDept").innerHTML=depts.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("");
   $("fDept").value=S.dept;
   for(const b of $("fShift").children)b.setAttribute("aria-pressed",b.dataset.s===S.shift);
@@ -1044,7 +1046,7 @@ $("bSave").onclick=async()=>{
 document.addEventListener("click",e=>{if(e.target.id==="goAcks"){S.view="brief";S3.sub="acks";render();scrollTo(0,0)}});
 $("pendBar").onclick=()=>{S.view="set";render();setTimeout(()=>{const u=$("uList");if(u)u.scrollIntoView({behavior:"smooth",block:"start"})},50)};
 $("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.view=b.dataset.v;render()};
-$("fDate").onchange=e=>{S.date=e.target.value||today;subWeek();loadForm();render()};
+$("fDate").onchange=e=>{S.date=e.target.value||today;if(S.date<START)S.date=START;subWeek();loadForm();render()};
 $("fDept").onchange=e=>{S.dept=e.target.value;store.set("habea.dept",S.dept);loadForm();render()};
 $("fShift").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.shift=b.dataset.s;loadForm();render()};
 $("fItems").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.ans[+b.dataset.i]=b.dataset.a==="1";S.dirty=true;renderFill()};
@@ -1081,8 +1083,29 @@ $("iss").addEventListener("click",async e=>{const b=e.target.closest("button[dat
 $("iss").onclick=e=>{const b=e.target.closest("button[data-st]");if(!b)return;b.disabled=true;setIssue(b.dataset.id,b.dataset.st)};
 addEventListener("hashchange",()=>{routeHash();render();if(S5.want&&db){openKind(S5.want);S5.want=null}});
 $("wDept").onchange=e=>{S.wDept=e.target.value;renderWeek()};
-const shiftW=n=>{const d=monday(S.weekOf);d.setDate(d.getDate()+n);S.weekOf=ymd(d);subWeek();render()};
-$("wPrev").onclick=()=>shiftW(-7);$("wNext").onclick=()=>shiftW(7);$("wNow").onclick=()=>{S.weekOf=today;subWeek();render()};
+const shiftW=n=>{const d=monday(S.weekOf);d.setDate(d.getDate()+n);if(ymd(d)<ymd(monday(START))){toast("Бүртгэл 2026.12.14-нөөс эхэлсэн");return}S.weekOf=ymd(d);subWeek();render()};
+$("wPrev").onclick=()=>shiftW(-7);$("wNext").onclick=()=>shiftW(7);$("wNow").onclick=()=>{S.weekOf=today<START?START:today;subWeek();render()};
+// ===== Excel (.xlsx) татах: SheetJS-ийг хэрэгтэй үед нь ачаална =====
+let XL=null;
+const loadXL=()=>XL?Promise.resolve(XL):new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="lib/xlsx.full.min.js";sc.onload=()=>{XL=window.XLSX;ok(XL)};sc.onerror=()=>no(new Error("xlsx"));document.head.appendChild(sc)});
+async function saveXlsx(name,sheets){
+  try{const X=await loadXL();const wb=X.utils.book_new();
+    for(const [sn,rows] of sheets){const ws=X.utils.aoa_to_sheet(rows);ws["!cols"]=rows[0].map((_,i)=>({wch:Math.min(48,Math.max(8,...rows.map(r=>String(r[i]==null?"":r[i]).length+2)))}));X.utils.book_append_sheet(wb,ws,sn.slice(0,31))}
+    X.writeFile(wb,name);toast("Excel файл татлаа")}catch(e){toast("Excel файл үүсгэж чадсангүй. Интернэтээ шалгана уу")}
+}
+function weekXlsx(){
+  const wd=weekDates(S.weekOf);const tag=`${wd[0]}_${wd[4]}`;
+  const mk=c=>c?(st(c)==="bad"?"Асуудалтай":"✓ Хэвийн"):"Бөглөөгүй";
+  const sum=[["Өрөө / хэлтэс",...wd.flatMap((d,i)=>[`${DAYS[i]} ${d} өглөө`,`${DAYS[i]} ${d} орой`])],...depts.map(d=>[d.name,...wd.flatMap(day=>["am","pm"].map(s=>mk(checks[key(day,d.id,s)])))])];
+  const det=[["Огноо","Ээлж","Өрөө / хэлтэс",...ITEMS.map((t,i)=>`${i+1}. ${t}`),"Зааварчилгаа өгсөн","Тайлбар","Шалгасан","Цаг"],
+    ...weekRows().map(r=>[r.day,SH[r.s],r.d.name,...ITEMS.map((_,i)=>r.c.items[i]?"✓":"✗"),r.c.briefed?"Тийм":"",r.c.note||"",who(r.c.by),hm(r.c.at)])];
+  const bad=[["Огноо","Ээлж","Өрөө / хэлтэс","Асуудалтай зүйл","Тайлбар","Шалгасан"],...weekRows().filter(r=>st(r.c)==="bad").map(r=>[r.day,SH[r.s],r.d.name,r.c.items.map((v,i)=>v?"":ITEMS[i]).filter(Boolean).join("; "),r.c.note||"",who(r.c.by)])];
+  saveXlsx(`HABEA_shalgah_${tag}.xlsx`,[["Нэгтгэл",sum],["Дэлгэрэнгүй",det],["Асуудал",bad]]);
+}
+document.addEventListener("click",e=>{const id=e.target&&e.target.id;
+  if(id==="wXlsx"||id==="rXlsx")weekXlsx();
+  if(id==="aXlsx")saveXlsx(`HABEA_tanilcsan_${S4.mon}.xlsx`,[["Танилцсан бүртгэл",[["Огноо","Цаг","Ажилтан","Зааварчилгаа","Тэмдэглэсэн зүйл"],...acksFiltered().map(a=>[ymd(new Date(a.at)),hm(a.at),a.name||uName(a.uid),(AK(a.kind)||{n:a.kind}).n,(a.items||[]).length])]]]);
+});
 const copy=async t=>{try{await navigator.clipboard.writeText(t);toast("Хууллаа")}catch(e){toast("Хуулж чадсангүй")}};
 $("cpTxt").onclick=()=>{const wd=weekDates(S.weekOf);const all=weekRows();const rs=all.filter(r=>st(r.c)==="bad");
   copy(`ХАБ шалгалтын тайлан (${md(wd[0])}–${md(wd[4])})\nБөглөсөн ээлж: ${all.length}/${depts.length*10}\nАсуудалтай: ${rs.length}\n`+rs.map(r=>`• ${md(r.day)} ${SH[r.s]}, ${r.d.name}: ${r.c.items.map((v,i)=>v?"":ITEMS[i]).filter(Boolean).join("; ")}${r.c.note?" — "+r.c.note:""}`).join("\n"))};
@@ -1162,7 +1185,7 @@ async function start(u,prof){
   db.collection("users").onSnapshot(sn=>{users=sn.docs.map(d=>({...d.data(),uid:d.id}));{const pn=users.filter(u=>u.role==="pending").length;if(canEdit&&pn>(window.__pn||0)&&window.__pn!==undefined)toast("Шинэ бүртгэлийн хүсэлт ирлээ — Тохиргоо");window.__pn=pn}if(S.view==="set")renderSet();if(S.view==="me")renderMe();if(S.view==="brief"&&S3.sub!=="new")renderBrief();if(S.view==="brief"&&S3.sub==="new")renderPick();
     if(canEdit){const pl=users.filter(x=>x.role==="pending"),p=pl.length;$("setTab").innerHTML="Тохиргоо"+(p?` <span class="bdg">${p}</span>`:"");
       $("pendBar").hidden=!p;if(p)$("pendBar").innerHTML=`🔔 <b>${p} хүн нэвтрэх зөвшөөрөл хүлээж байна:</b> ${esc(pl.map(x=>x.name||x.email).join(", "))} <span>Зөвшөөрөх →</span>`}},e=>{});
-  (canEdit?db.collection("acks").orderBy("at","desc").limit(3000):db.collection("acks").where("uid","==",me)).onSnapshot(sn=>{acks=sn.docs.map(d=>({...d.data(),id:d.id}));
+  (canEdit?db.collection("acks").orderBy("at","desc").limit(3000):db.collection("acks").where("uid","==",me)).onSnapshot(sn=>{acks=sn.docs.map(d=>({...d.data(),id:d.id})).filter(a=>atOk(a.at));
     if(S.view==="me")renderMe();else if(S.view==="brief"&&S3.sub==="acks")renderAcks();const td=meTodo();$("meBdg").hidden=!td;$("meBdg").textContent=td},e=>{});
   db.collection("docs_files").onSnapshot(sn=>{dfiles=sn.docs.map(d=>({...d.data(),id:d.id})).filter(f=>f.chunks).sort((a,b)=>a.at-b.at);if(S.view==="me")renderMe();if(S.view==="set")renderFiles()},e=>{});
   if(canEdit)db.collection("hires").onSnapshot(sn=>{hires=sn.docs.map(d=>({...d.data(),id:d.id}));if(S.view==="brief"&&S3.sub==="acks")renderHires()},e=>{});
@@ -1179,7 +1202,7 @@ async function start(u,prof){
   },e=>note("Тохиргоо уншиж чадсангүй: "+(e&&e.message||e),true));
   subWeek();
   db.collection("issues").orderBy("at","desc").limit(400).onSnapshot(snap=>{
-    issues=snap.docs.map(d=>{const v=d.data()||{};if(v.by&&v.byName)names[v.by]=v.byName;if(v.updBy&&v.updByName)names[v.updBy]=v.updByName;return {...v,id:v.iid||d.id}}).filter(x=>x.id&&x.date);
+    issues=snap.docs.map(d=>{const v=d.data()||{};if(v.by&&v.byName)names[v.by]=v.byName;if(v.updBy&&v.updByName)names[v.updBy]=v.updByName;return {...v,id:v.iid||d.id}}).filter(x=>x.id&&x.date&&ymdOk(x.date));
     render();
   },e=>{});
 }
