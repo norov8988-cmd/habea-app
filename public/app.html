@@ -460,11 +460,11 @@ h3{font-size:17px;margin:26px 0 10px}
     <div class="card" style="margin-bottom:14px">
       <h3 style="margin:0 0 10px;font-size:18px">Видео зааварчилгаа</h3>
       <div class="vgrid">
-        <div class="vid"><b>Шинэ ажилтны танилцах хөтөлбөр</b><video controls playsinline preload="none" poster="video/onboard.jpg" src="video/onboard.mp4"></video></div>
-        <div class="vid"><b>Өдөр бүрийн 8 алхам</b><video controls playsinline preload="none" poster="video/daily.jpg" src="video/daily.mp4"></video></div>
-        <div class="vid"><b>Няравын аюулгүй ажиллагаа</b><video controls playsinline preload="none" poster="video/narav.jpg?v=2" src="video/narav.mp4?v=2"></video></div>
-        <div class="vid"><b>Архивын эрхлэгчийн аюулгүй ажиллагаа</b><video controls playsinline preload="none" poster="video/arkhiv.jpg?v=2" src="video/arkhiv.mp4?v=2"></video></div>
-        <div class="vid"><b>Жолоочийн аюулгүй ажиллагаа</b><video controls playsinline preload="none" poster="video/jolooch.jpg?v=2" src="video/jolooch.mp4?v=2"></video></div>
+        <div class="vid"><b>Шинэ ажилтны танилцах хөтөлбөр</b><video controls playsinline preload="none" poster="video/onboard.jpg" src="video/onboard.mp4?v=3"></video></div>
+        <div class="vid"><b>Өдөр бүрийн 8 алхам</b><video controls playsinline preload="none" poster="video/daily.jpg" src="video/daily.mp4?v=3"></video></div>
+        <div class="vid"><b>Няравын аюулгүй ажиллагаа</b><video controls playsinline preload="none" poster="video/narav.jpg?v=3" src="video/narav.mp4?v=3"></video></div>
+        <div class="vid"><b>Архивын эрхлэгчийн аюулгүй ажиллагаа</b><video controls playsinline preload="none" poster="video/arkhiv.jpg?v=3" src="video/arkhiv.mp4?v=3"></video></div>
+        <div class="vid"><b>Жолоочийн аюулгүй ажиллагаа</b><video controls playsinline preload="none" poster="video/jolooch.jpg?v=3" src="video/jolooch.mp4?v=3"></video></div>
       </div>
     </div>
     <div class="gd">
@@ -787,7 +787,7 @@ function openKind(k){if(!KN(k))return;S5.open=k;$("mdl").hidden=false;document.b
 function closeModal(){S5.open=null;$("mdl").hidden=true;document.body.style.overflow="";try{history.replaceState(null,"",location.pathname+"#tanilcah")}catch(_){}}
 // ===== Видео зааварчилгаа (public/video) =====
 const VIDS={onboard:{f:"onboard",t:"Шинэ ажилтны танилцах хөтөлбөр"},narav:{f:"narav",t:"Няравын аюулгүй ажиллагаа"},arkhiv:{f:"arkhiv",t:"Архивын эрхлэгчийн аюулгүй ажиллагаа"},jolooch:{f:"jolooch",t:"Жолоочийн аюулгүй ажиллагаа"},daily:{f:"daily",t:"Өдөр бүрийн 8 алхам"}};
-const vidBlock=k=>{const v=VIDS[k];return v?`<div class="vid"><video controls playsinline preload="none" poster="video/${v.f}.jpg?v=2" src="video/${v.f}.mp4?v=2"></video><small>▶ Видео зааварчилгаа: ${esc(v.t)} — эхлээд үзээд, дараа нь доорх зүйлсийг тэмдэглэнэ.</small></div>`:""};
+const vidBlock=k=>{const v=VIDS[k];return v?`<div class="vid"><video controls playsinline preload="none" poster="video/${v.f}.jpg?v=3" src="video/${v.f}.mp4?v=3"></video><small>▶ Видео зааварчилгаа: ${esc(v.t)} — эхлээд үзээд, дараа нь доорх зүйлсийг тэмдэглэнэ.</small></div>`:""};
 function renderModal(){
   const k=S5.open,t=KN(k),a=ackOf(k);let h=`<div class="mh"><h2>${esc(t.n)}</h2><span class="tpill">${k==="onboard"?"Нэг удаа":esc(today)}</span></div>`+vidBlock(k);
   if(k==="onboard"&&!a&&!selfHire){
