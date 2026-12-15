@@ -242,6 +242,7 @@ td.click{cursor:pointer}td.click:hover{background:var(--blue2)}
 .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
 .sum div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
 .sum b{display:block;font:800 clamp(26px,4vw,34px)/1 Montserrat}
+.is .a button.del{color:var(--bad);border-color:var(--bad)}
 .sum div.today{border:2px solid var(--blue)}.sum span span{display:inline}
 .sum span{font-size:13px;color:var(--mut)}
 h3{font-size:17px;margin:26px 0 10px}
@@ -968,7 +969,7 @@ function renderSet(){
   $("uList").innerHTML=us.map(x=>`<div class="is ${x.role==="pending"?"":"done"}" style="opacity:1;border-left-color:${x.role==="pending"?"var(--yel)":x.role==="blocked"?"var(--bad)":"var(--ok)"}">
     <div class="h"><span>${esc(x.name||"")} <span class="m" style="font-weight:400">${esc(x.email||"")}</span></span><span class="pill ${x.role==="pending"?"doing":x.role==="blocked"?"open":"done"}">${RL[x.role]||esc(x.role)}</span></div>
     <div class="a"><label style="display:flex;gap:8px;align-items:center;font-size:14px">Онцгой зааварчилгаа: <select data-job="${esc(x.uid)}" style="min-height:36px;width:auto">${[["","— Байхгүй —"],...Object.entries(SPECIAL).map(([k,v])=>[k,v.n])].map(([k,l])=>`<option value="${k}" ${(x.job||"")===k?"selected":""}>${l}</option>`).join("")}</select></label></div>
-    ${x.uid===me?"":`<div class="a">${x.role!=="head"?`<button class="go" data-ur="head" data-uid="${esc(x.uid)}">Зөвшөөрөх</button>`:""}${x.role!=="admin"&&x.role!=="pending"?`<button data-ur="admin" data-uid="${esc(x.uid)}">Админ болгох</button>`:""}${x.role!=="blocked"?`<button data-ur="blocked" data-uid="${esc(x.uid)}">Хаах</button>`:""}</div>`}
+    ${x.uid===me?"":`<div class="a">${x.role!=="head"?`<button class="go" data-ur="head" data-uid="${esc(x.uid)}">Зөвшөөрөх</button>`:""}${x.role!=="admin"&&x.role!=="pending"?`<button data-ur="admin" data-uid="${esc(x.uid)}">Админ болгох</button>`:""}${x.role!=="blocked"?`<button data-ur="blocked" data-uid="${esc(x.uid)}">Хаах</button>`:""}<button class="del" data-udel="${esc(x.uid)}" title="Хэрэглэгчийн жагсаалтаас бүр мөсөн устгана">Устгах</button></div>`}
   </div>`).join("")||'<div class="m">Хэрэглэгч алга</div>';
   $("dList").innerHTML=depts.map((d,i)=>`<li class="it" style="grid-template-columns:34px minmax(0,1fr) auto"><span class="num" style="grid-column:1">${i+1}</span><input type="text" data-r="${esc(d.id)}" value="${esc(d.name)}" aria-label="Хэлтсийн нэр"><span class="ch"><button data-x="${esc(d.id)}">Устгах</button></span></li>`).join("");
 }
@@ -1118,7 +1119,12 @@ $("cpTxt").onclick=()=>{const wd=weekDates(S.weekOf);const all=weekRows();const 
 $("cpTsv").onclick=()=>{const h=["Огноо","Өглөө / Орой","Хэлтэс",...ITEMS.map((_,i)=>"Алхам "+(i+1)),"Тайлбар","Зааварчилгаа өгсөн","Шалгасан","Цаг"];
   copy([h,...weekRows().map(r=>[r.day,SH[r.s],r.d.name,...r.c.items.map(v=>v?"Хэвийн":"Асуудалтай"),(r.c.note||"").replace(/\s+/g," "),r.s==="am"?(r.c.briefed?"Тийм":"Үгүй"):"",who(r.c.by),hm(r.c.at)])].map(r=>r.join("\t")).join("\n"))};
 $("uList").onchange=async e=>{const u=e.target.dataset.job;if(!u)return;try{await db.doc("users/"+u).update({job:e.target.value});toast("Хадгаллаа")}catch(x){toast("Хадгалж чадсангүй")}};
-$("uList").onclick=async e=>{const b=e.target.closest("button[data-ur]");if(!b)return;b.disabled=true;
+$("uList").onclick=async e=>{
+  // Устгах: эхний даралтаар баталгаажуулалт асууна, хоёр дахь даралтаар устгана
+  const dl=e.target.closest("button[data-udel]");
+  if(dl){if(!dl.dataset.sure){dl.dataset.sure=1;dl.textContent="Итгэлтэй юу? Дахин дар";setTimeout(()=>{if(dl.isConnected){delete dl.dataset.sure;dl.textContent="Устгах"}},4000);return}
+    dl.disabled=true;try{await db.doc("users/"+dl.dataset.udel).delete();toast("Устгалаа")}catch(x){toast("Устгаж чадсангүй")}return}
+  const b=e.target.closest("button[data-ur]");if(!b)return;b.disabled=true;
   try{await db.doc("users/"+b.dataset.uid).update({role:b.dataset.ur});toast("Хадгаллаа")}catch(x){toast("Хадгалж чадсангүй")}};
 $("rSave").onclick=async()=>{const u=$("rUrl").value.trim();if(u&&!/^https:\/\//.test(u)){toast("https://-ээр эхэлсэн холбоос оруулна уу");return}try{await db.doc("config/main").set({rulesUrl:u},{merge:true});toast("Хадгаллаа")}catch(x){toast("Хадгалж чадсангүй")}};
 $("dSeed").onclick=()=>saveDepts(SEED);
