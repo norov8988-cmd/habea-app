@@ -200,7 +200,7 @@ select,input[type=date],input[type=text],textarea{width:100%;min-height:44px;pad
     <div class="row">
       <label class="fld"><span>Огноо</span><input type="date" id="fDate"></label>
       <label class="fld"><span>Хэлтэс</span><select id="fDept"></select></label>
-      <div class="fld"><span>Ээлж</span>
+      <div class="fld"><span>Өглөө / Орой</span>
         <div class="seg" id="fShift"><button data-s="am" aria-pressed="true">Өглөө</button><button data-s="pm" aria-pressed="false">Орой</button></div>
       </div>
     </div>
@@ -242,6 +242,7 @@ td.click{cursor:pointer}td.click:hover{background:var(--blue2)}
 .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
 .sum div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
 .sum b{display:block;font:800 clamp(26px,4vw,34px)/1 Montserrat}
+.sum div.today{border:2px solid var(--blue)}.sum span span{display:inline}
 .sum span{font-size:13px;color:var(--mut)}
 h3{font-size:17px;margin:26px 0 10px}
 </style>
@@ -678,7 +679,7 @@ function renderFill(){
   $("shiftHint").textContent=S.shift==="am"?"Өглөөний мэнд! Ажилдаа ирээд 8 зүйлээ заавал шалгаарай.":"Ажлын байраа орхин гарахдаа цахилгаан хэрэгслээ унтрааж, шалгаад гараарай.";
   $("tipAv").src=S.shift==="am"?"av2.jpg":"av1.jpg";
   const c=checks[key(S.date,S.dept,S.shift)];
-  $("fState").innerHTML=c?`Бөглөсөн: <b>${esc(who(c.by))}</b>, ${esc(md(c.date))} ${esc(hm(c.at))}${c.at!==c.created?" (засварласан)":""}`:"Энэ ээлжинд хараахан бөглөөгүй байна";
+  $("fState").innerHTML=c?`Бөглөсөн: <b>${esc(who(c.by))}</b>, ${esc(md(c.date))} ${esc(hm(c.at))}${c.at!==c.created?" (засварласан)":""}`:"Энэ удаа хараахан бөглөөгүй байна";
   const n=S.ans.filter(a=>a!==null).length;$("fCount").textContent=`${n}/8 шалгасан`;
   $("fProg").innerHTML=S.ans.map(a=>`<i class="${a===true?"y":a===false?"n":""}"></i>`).join("");
   $("fItems").innerHTML=ITEMS.map((t,i)=>`<li class="it ${S.ans[i]===true?"y":S.ans[i]===false?"n":""}"><span class="num">${i+1}</span><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[i]}</svg></span><span class="t">${esc(t)}<small class="tp">${esc(TIPS[i])}</small></span><span class="ch"><button class="y" data-i="${i}" data-a="1" aria-pressed="${S.ans[i]===true}">Хэвийн</button><button class="n" data-i="${i}" data-a="0" aria-pressed="${S.ans[i]===false}">Асуудалтай</button></span></li>`).join("");
@@ -692,7 +693,10 @@ function renderWeek(){
   $("wTitle").textContent=`${md(wd[0])} – ${md(wd[4])} долоо хоног`;
   let slots=0,done=0,bad=0,miss=0;
   for(const d of depts)for(const day of wd)for(const s of["am","pm"]){slots++;const c=checks[key(day,d.id,s)];if(c){done++;if(st(c)==="bad")bad++}else if(day<today||(day===today&&(s==="am"||new Date().getHours()>=18)))miss++}
-  $("wSum").innerHTML=`<div><b>${done}/${slots}</b><span>Бөглөсөн ээлж</span></div><div><b style="color:var(--bad)">${bad}</b><span>Асуудалтай ээлж</span></div><div><b style="color:${miss?"var(--bad)":"var(--ok)"}">${miss}</b><span>Хугацаа өнгөрсөн, бөглөөгүй</span></div>`;
+  // Гараг бүрээр: өглөө, орой хоёуланг нь бөглөсөн өрөөний тоо
+  $("wSum").innerHTML=wd.map((day,i)=>{let full=0,part=0,bd=0;for(const d of depts){const a=checks[key(day,d.id,"am")],b=checks[key(day,d.id,"pm")];if(a&&b)full++;else if(a||b)part++;if((a&&st(a)==="bad")||(b&&st(b)==="bad"))bd++}
+    const fut=day>today,col=fut?"var(--mut)":full===depts.length?"var(--ok)":"var(--bad)";
+    return `<div class="${day===today?"today":""}"><b style="color:${col}">${full}/${depts.length}</b><span>${DAYS[i]} ${md(day)} · бөглөсөн өрөө${part?` · ${part} дутуу`:""}${bd?` · <span style="color:var(--bad)">${bd} асуудалтай</span>`:""}${fut?" · ирээгүй":""}</span></div>`}).join("");
   const hd=`<tr><th rowspan="2">Хэлтэс</th>${wd.map((d,i)=>`<th colspan="2">${DAYS[i]} ${md(d)}</th>`).join("")}</tr><tr>${wd.map(()=>`<th class="sub">Өглөө</th><th class="sub">Орой</th>`).join("")}</tr>`;
   $("wAll").innerHTML=`<thead>${hd}</thead><tbody>${depts.map(d=>`<tr><td class="l">${esc(d.name)}</td>${wd.map(day=>["am","pm"].map(s=>`<td class="click ${day===today?"today":""}" data-d="${day}" data-p="${esc(d.id)}" data-s="${s}" title="${esc(d.name)} · ${md(day)} ${SH[s]}">${cell(checks[key(day,d.id,s)])}</td>`).join("")).join("")}</tr>`).join("")||`<tr><td colspan="11">Хэлтэс нэмэгдээгүй байна</td></tr>`}</tbody>`;
   $("wDept").innerHTML=depts.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("");
@@ -709,7 +713,7 @@ function weekRows(){
 function renderReport(){
   const wd=weekDates(S.weekOf);$("rTitle").textContent=`Илэрсэн асуудал · ${md(wd[0])} – ${md(wd[4])}`;
   const rs=weekRows().filter(r=>st(r.c)==="bad");
-  $("rTab").innerHTML=`<thead><tr><th>Огноо</th><th>Ээлж</th><th>Хэлтэс</th><th>Асуудалтай зүйл</th><th>Тайлбар</th><th>Шалгасан</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${esc(md(r.day))}</td><td>${SH[r.s]}</td><td>${esc(r.d.name)}</td><td style="text-align:left">${r.c.items.map((v,i)=>v?"":esc(ITEMS[i])).filter(Boolean).join("; ")}</td><td style="text-align:left">${esc(r.c.note)}</td><td>${esc(who(r.c.by))}</td></tr>`).join("")||`<tr><td colspan="6">Энэ долоо хоногт асуудал бүртгэгдээгүй байна.</td></tr>`}</tbody>`;
+  $("rTab").innerHTML=`<thead><tr><th>Огноо</th><th>Өглөө / Орой</th><th>Хэлтэс</th><th>Асуудалтай зүйл</th><th>Тайлбар</th><th>Шалгасан</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${esc(md(r.day))}</td><td>${SH[r.s]}</td><td>${esc(r.d.name)}</td><td style="text-align:left">${r.c.items.map((v,i)=>v?"":esc(ITEMS[i])).filter(Boolean).join("; ")}</td><td style="text-align:left">${esc(r.c.note)}</td><td>${esc(who(r.c.by))}</td></tr>`).join("")||`<tr><td colspan="6">Энэ долоо хоногт асуудал бүртгэгдээгүй байна.</td></tr>`}</tbody>`;
 }
 
 // ===== Танилцах: шинэ ажилтны журам + онцгой албан тушаалтны өдөр тутмын зааварчилгаа =====
@@ -1099,9 +1103,9 @@ function weekXlsx(){
   const wd=weekDates(S.weekOf);const tag=`${wd[0]}_${wd[4]}`;
   const mk=c=>c?(st(c)==="bad"?"Асуудалтай":"✓ Хэвийн"):"Бөглөөгүй";
   const sum=[["Өрөө / хэлтэс",...wd.flatMap((d,i)=>[`${DAYS[i]} ${d} өглөө`,`${DAYS[i]} ${d} орой`])],...depts.map(d=>[d.name,...wd.flatMap(day=>["am","pm"].map(s=>mk(checks[key(day,d.id,s)])))])];
-  const det=[["Огноо","Ээлж","Өрөө / хэлтэс",...ITEMS.map((t,i)=>`${i+1}. ${t}`),"Зааварчилгаа өгсөн","Тайлбар","Шалгасан","Цаг"],
+  const det=[["Огноо","Өглөө / Орой","Өрөө / хэлтэс",...ITEMS.map((t,i)=>`${i+1}. ${t}`),"Зааварчилгаа өгсөн","Тайлбар","Шалгасан","Цаг"],
     ...weekRows().map(r=>[r.day,SH[r.s],r.d.name,...ITEMS.map((_,i)=>r.c.items[i]?"✓":"✗"),r.c.briefed?"Тийм":"",r.c.note||"",who(r.c.by),hm(r.c.at)])];
-  const bad=[["Огноо","Ээлж","Өрөө / хэлтэс","Асуудалтай зүйл","Тайлбар","Шалгасан"],...weekRows().filter(r=>st(r.c)==="bad").map(r=>[r.day,SH[r.s],r.d.name,r.c.items.map((v,i)=>v?"":ITEMS[i]).filter(Boolean).join("; "),r.c.note||"",who(r.c.by)])];
+  const bad=[["Огноо","Өглөө / Орой","Өрөө / хэлтэс","Асуудалтай зүйл","Тайлбар","Шалгасан"],...weekRows().filter(r=>st(r.c)==="bad").map(r=>[r.day,SH[r.s],r.d.name,r.c.items.map((v,i)=>v?"":ITEMS[i]).filter(Boolean).join("; "),r.c.note||"",who(r.c.by)])];
   saveXlsx(`HABEA_shalgah_${tag}.xlsx`,[["Нэгтгэл",sum],["Дэлгэрэнгүй",det],["Асуудал",bad]]);
 }
 document.addEventListener("click",e=>{const id=e.target&&e.target.id;
@@ -1110,8 +1114,8 @@ document.addEventListener("click",e=>{const id=e.target&&e.target.id;
 });
 const copy=async t=>{try{await navigator.clipboard.writeText(t);toast("Хууллаа")}catch(e){toast("Хуулж чадсангүй")}};
 $("cpTxt").onclick=()=>{const wd=weekDates(S.weekOf);const all=weekRows();const rs=all.filter(r=>st(r.c)==="bad");
-  copy(`ХАБ шалгалтын тайлан (${md(wd[0])}–${md(wd[4])})\nБөглөсөн ээлж: ${all.length}/${depts.length*10}\nАсуудалтай: ${rs.length}\n`+rs.map(r=>`• ${md(r.day)} ${SH[r.s]}, ${r.d.name}: ${r.c.items.map((v,i)=>v?"":ITEMS[i]).filter(Boolean).join("; ")}${r.c.note?" — "+r.c.note:""}`).join("\n"))};
-$("cpTsv").onclick=()=>{const h=["Огноо","Ээлж","Хэлтэс",...ITEMS.map((_,i)=>"Алхам "+(i+1)),"Тайлбар","Зааварчилгаа өгсөн","Шалгасан","Цаг"];
+  copy(`ХАБ шалгалтын тайлан (${md(wd[0])}–${md(wd[4])})\nБөглөсөн: ${all.length}/${depts.length*10} (өглөө, орой)\nАсуудалтай: ${rs.length}\n`+rs.map(r=>`• ${md(r.day)} ${SH[r.s]}, ${r.d.name}: ${r.c.items.map((v,i)=>v?"":ITEMS[i]).filter(Boolean).join("; ")}${r.c.note?" — "+r.c.note:""}`).join("\n"))};
+$("cpTsv").onclick=()=>{const h=["Огноо","Өглөө / Орой","Хэлтэс",...ITEMS.map((_,i)=>"Алхам "+(i+1)),"Тайлбар","Зааварчилгаа өгсөн","Шалгасан","Цаг"];
   copy([h,...weekRows().map(r=>[r.day,SH[r.s],r.d.name,...r.c.items.map(v=>v?"Хэвийн":"Асуудалтай"),(r.c.note||"").replace(/\s+/g," "),r.s==="am"?(r.c.briefed?"Тийм":"Үгүй"):"",who(r.c.by),hm(r.c.at)])].map(r=>r.join("\t")).join("\n"))};
 $("uList").onchange=async e=>{const u=e.target.dataset.job;if(!u)return;try{await db.doc("users/"+u).update({job:e.target.value});toast("Хадгаллаа")}catch(x){toast("Хадгалж чадсангүй")}};
 $("uList").onclick=async e=>{const b=e.target.closest("button[data-ur]");if(!b)return;b.disabled=true;
